@@ -1,0 +1,495 @@
+// 主程序：画面、操作、界面、声音
+{
+  const $ = id => document.getElementById(id);
+  const TEXT = {
+    zh: { title: '僵尸抓人', you: '我', flyTag: '（会飞！）', zombies: '僵尸：', shoot: '打', shootKey: 'F 键', saved: '救回', popped: '打倒', how: '怎么玩', fly: '飞', flyKey: '回车 / 空格', start: '开始玩', paused: '休息一下', resume: '继续玩', restart: '重新开始', again: '再玩一次',
+      help: '怎么玩', sound: '声音', pause: '暂停', lang: 'English',
+      r1: '按住“飞”就一直往上飞，松手慢慢落下', r2: '僵尸碰到你，会变回小朋友！你不会被感染', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '小朋友被碰到会变僵尸。按“打”开枪，还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
+      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` },
+    en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', start: 'Play', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
+      help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
+      r1: 'Hold Fly to go up and up. Let go to float down', r2: 'A zombie that touches you turns back into a kid! You can’t catch it', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zombies turn other kids into zombies. Zap them! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
+      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` }
+  };
+  let lang = 'zh', muted = false;
+  try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; } catch (e) {}
+  const T = k => TEXT[lang][k];
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  function fail() { $('fail').hidden = false; $('fail').textContent = '这个浏览器打不开 3D 画面，请换 Safari 或 Chrome 试试。 This browser can’t show 3D. Please try Safari or Chrome.'; }
+
+  let renderer;
+  const M = window.Models, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pics = {};
+  try {
+    pics = M.portraits([
+      { name: 'me', look: M.HERO, turn: 0.35 }, { name: 'fly', look: M.HERO, turn: 0.9, fly: true, full: true },
+      { name: 'zface', look: M.LOOKS[14], undead: true, turn: 0 }, { name: 'zwalk', look: M.LOOKS[14], undead: true, turn: 0.8, full: true },
+      { name: 'kid', look: M.LOOKS[0], turn: 0.3 }, { name: 'kidz', look: M.LOOKS[0], undead: true, turn: -0.3 }, { name: 'aim', look: M.HERO, turn: 0.95, full: true, aim: true }
+    ]);
+    renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+  } catch (e) { console.error(e); fail(); throw e; }
+
+  let ratio = Math.min(devicePixelRatio || 1, 2);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 1, 130);
+  const sun = M.lights(scene, true), world = buildWorld(scene);
+  const sunOff = sun.position.clone();
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---------- 角色 ----------
+  const view = M.LOOKS.map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
+  const hero = { kid: M.rig(M.HERO, false) };
+  for (const v of [...view, hero]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; scene.add(r.root); }
+
+  // 子弹
+  const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial(), 24), aimAt = new THREE.Object3D();
+  bolts.frustumCulled = false; scene.add(bolts);
+  const GUN = { star: ['#ffe23d', '#ff9d2e'], ice: ['#7fdcff', '#2aa5ee'], bolt: ['#fff04a', '#7a5cf0'], fire: ['#ff7a1f', '#ef4a2c'] };   // [子弹, 按钮]
+  for (let i = 0; i < 24; i++) bolts.setColorAt(i, new THREE.Color(GUN.star[0]));
+
+  // 冰块、火苗、闪电：都是一次画很多个，僵尸再多也不卡
+  const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; };
+  const iceMat = M.rimMat('#ffffff', 0.9); iceMat.transparent = true; iceMat.opacity = 0.55; iceMat.depthWrite = false;
+  const iceGeo = new M.Batch().add(M.rbox(1.5, 2.3, 1.6, 0.16), ['#58baf5', '#c4eeff'], [0, 1.17, 0.12]);
+  for (let i = 0; i < 9; i++) { const a = i * 0.7; iceGeo.add(M.G.cone, ['#8fd8ff', '#ffffff'], [Math.sin(a) * 0.86, 0.22, 0.12 + Math.cos(a) * 0.9], [Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45], [0.2, 0.5 + (i % 3) * 0.2, 0.2]); }
+  const iceM = many(iceGeo.geometry(), iceMat, view.length);
+  // 火苗：下面圆、上面尖，尖儿歪一点
+  const tongue = new THREE.LatheGeometry([[0, 0], [0.17, 0.06], [0.25, 0.2], [0.22, 0.38], [0.13, 0.6], [0.06, 0.82], [0, 1.05]].map(p => new THREE.Vector2(...p)), 10), tp = tongue.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 3.4) * 0.09 * y); }
+  const flameGeo = new M.Batch().add(tongue, ['#fff04a', '#f01c00']).add(tongue, ['#ffd22e', '#ff5a0a'], [0.2, 0, 0.05], [0, 2, -0.25], 0.62).add(tongue, ['#ffd22e', '#ff5a0a'], [-0.18, 0, 0.05], [0, 4, 0.25], 0.55).geometry();
+  const flameM = many(flameGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), view.length * 7);
+  const SEG = 360, segGeo = new THREE.BoxGeometry(1, 1, 1);
+  const glowM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#5b54ff', transparent: true, opacity: 0.6, depthWrite: false }), SEG);
+  const coreM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#fff98a', transparent: true, depthWrite: false }), SEG);
+  glowM.renderOrder = 3; coreM.renderOrder = 4;   // 亮芯画在外圈光的上面
+  let arcs = [];
+  // 两点之间拐来拐去的一条闪电
+  function zigzag(a, b, amp, w, out) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.min(16, Math.ceil(len / (amp * 2.2))));
+    let q = a;
+    for (let i = 1; i <= n; i++) {
+      const j = i < n ? amp : 0, t = i / n, e = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t + (Math.random() - 0.5) * 2 * j);
+      out.push([q, e, w]);
+      if (i < n && w > 0.06 && Math.random() < 0.3) out.push([e, e.map((v, k) => v + (b[k] - a[k]) / len * 0.5 + (Math.random() - 0.5) * 1.3), w * 0.55]);   // 小分叉
+      q = e;
+    }
+    return out;
+  }
+  function drawArcs(dt) {
+    let n = 0;
+    for (const a of arcs) {
+      a.life -= dt; a.next -= dt;
+      if (a.next <= 0 && !calm) { a.next = 0.08; a.segs = null; }
+      if (!a.segs) { a.segs = []; for (let i = 1; i < a.pts.length; i++) zigzag(a.pts[i - 1], a.pts[i], a.amp, a.w, a.segs); }
+      for (const [p, q, w] of a.segs) {
+        if (n >= SEG || a.life <= 0) break;
+        const l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), k = w * Math.min(1, a.life * 8);
+        aimAt.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); aimAt.lookAt(q[0], q[1], q[2]);
+        aimAt.scale.set(k, k, l + k * 0.5); aimAt.updateMatrix(); coreM.setMatrixAt(n, aimAt.matrix);
+        aimAt.scale.set(k * 2.8, k * 2.8, l + k * 1.6); aimAt.updateMatrix(); glowM.setMatrixAt(n++, aimAt.matrix);
+      }
+    }
+    arcs = arcs.filter(a => a.life > 0);
+    coreM.count = glowM.count = n; coreM.instanceMatrix.needsUpdate = glowM.instanceMatrix.needsUpdate = true;
+  }
+
+  // 玩家脚下的落点光圈
+  const spot = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 36), new THREE.MeshBasicMaterial({ color: '#4cc4ff', transparent: true, opacity: 0.85, depthWrite: false }));
+  spot.rotation.x = -Math.PI / 2; scene.add(spot);
+
+  // 变僵尸时的绿圈
+  const rings = [0, 1, 2, 3].map(() => {
+    const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#8dff3d', transparent: true, opacity: 0.9, depthWrite: false });
+    for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 6, 40, 4.4), m); t.rotation.x = Math.PI / 2; t.rotation.z = i * 2; t.position.y = 0.35 + i * 0.65; g.add(t); }
+    g.visible = false; scene.add(g); return g;
+  });
+
+  // 小朋友头上的 !!
+  const bang = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.font = '900 104px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#7a4b00'; g.fillStyle = '#ffe23d';
+    for (const [x, r] of [[42, -0.2], [86, 0.2]]) { g.save(); g.translate(x, 66); g.rotate(r); g.strokeText('!', 0, 0); g.fillText('!', 0, 0); g.restore(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  for (const v of view) { v.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: bang, transparent: true, depthWrite: false })); v.bang.visible = false; scene.add(v.bang); }
+
+  // ---------- 小粒子 ----------
+  const N = 520, dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), N), P = [];
+  dots.frustumCulled = false; scene.add(dots);
+  for (let i = 0; i < N; i++) { P.push({ life: 0 }); dots.setColorAt(i, new THREE.Color('#fff')); }
+  let pi = 0; const mat4 = new THREE.Matrix4(), col = new THREE.Color();
+  function puff(x, y, z, color, n, o = {}) {
+    for (let i = 0; i < n; i++) {
+      const p = P[pi], a = Math.random() * 6.283, s = (o.speed || 2) * (0.4 + Math.random() * 0.6);
+      Object.assign(p, { x: x + (Math.random() - 0.5) * (o.spread || 0.3), y: y + (Math.random() - 0.5) * (o.spread || 0.3), z: z + (Math.random() - 0.5) * (o.spread || 0.3), vx: Math.sin(a) * s, vy: (o.up || 1) * (0.5 + Math.random()), vz: Math.cos(a) * s, g: o.g === undefined ? 4 : o.g, life: 1, k: 1 / (o.life || 0.7), size: (o.size || 0.1) * (0.6 + Math.random() * 0.8) });
+      dots.setColorAt(pi, col.set(Array.isArray(color) ? color[i % color.length] : color)); pi = (pi + 1) % N;
+    }
+    dots.instanceColor.needsUpdate = true;
+  }
+  function drawDots(dt) {
+    for (let i = 0; i < N; i++) {
+      const p = P[i];
+      if (p.life > 0) { p.life -= dt * p.k; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += p.vz * dt; }
+      const s = p.life > 0 ? p.size * Math.min(1, p.life * 2) : 0;
+      dots.setMatrixAt(i, mat4.makeScale(s, s, s).setPosition(p.x || 0, p.y || 0, p.z || 0));
+    }
+    dots.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------- 声音（全部现场合成，没有音频文件） ----------
+  let ac, wind, noiseBuf;
+  function audioOn() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(); noiseBuf = buf; s.buffer = buf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.8;
+        wind = ac.createGain(); wind.gain.value = 0; s.connect(f).connect(wind).connect(ac.destination); s.start();
+      }
+      if (ac.state !== 'running') ac.resume().catch(() => {});
+    } catch (e) {}
+  }
+  function tone(f0, f1, len, type = 'sine', vol = 0.12, when = 0) {
+    if (!ac || muted) return;
+    const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.03);
+  }
+  // 一阵“呼——”或“咔嚓”：噪声加滤波
+  function noise(f0, f1, len, vol, type = 'bandpass') {
+    if (!ac || muted) return;
+    const t = ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; f.type = type; f.Q.value = 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    n.connect(f).connect(g).connect(ac.destination); n.start(t, Math.random() * 0.4, len + 0.02);
+  }
+  const SFX = {
+    takeoff: () => tone(300, 900, 0.28, 'triangle', 0.14), land: () => tone(210, 90, 0.12, 'sine', 0.16), perch: () => { tone(520, 520, 0.1, 'triangle', 0.12); tone(780, 780, 0.16, 'triangle', 0.12, 0.09); },
+    shoot: e => {
+      if (e.how === 'ice') { tone(1500, 2300, 0.12, 'triangle', 0.07); tone(2100, 1500, 0.14, 'sine', 0.05, 0.05); }
+      else if (e.how === 'bolt') { noise(5200, 700, 0.3, 0.16, 'highpass'); tone(1700, 90, 0.22, 'sawtooth', 0.05); }
+      else if (e.how === 'fire') noise(420, 1500, 0.3, 0.24);
+      else tone(1100, 320, 0.13, 'square', 0.045);
+    },
+    hit: e => { if (e.how === 'ice') [1800, 2400, 3000].forEach((f, i) => tone(f, f, 0.09, 'sine', 0.05, i * 0.04)); else if (e.how === 'fire') noise(300, 900, 0.5, 0.2); },
+    pick: () => { tone(600, 900, 0.09, 'triangle', 0.12); },
+    pop: e => { if (e.how === 'ice') { noise(3500, 6000, 0.22, 0.2, 'highpass'); tone(2600, 1500, 0.15, 'triangle', 0.07); } tone(260, 700, 0.12, 'triangle', 0.13); tone(900, 1300, 0.12, 'sine', 0.08, 0.1); },
+    cure: () => [523, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.13, i * 0.08)),
+    tag: () => { tone(620, 200, 0.4, 'triangle', 0.1); tone(140, 80, 0.7, 'sawtooth', 0.045, 0.3); },
+    kick: () => tone(240, 110, 0.09, 'sine', 0.2),
+    beep: () => tone(520, 520, 0.14, 'triangle', 0.15), go: () => tone(780, 1040, 0.35, 'triangle', 0.17),
+    horde: () => [0, 0.22, 0.44].forEach(w => tone(150, 110, 0.2, 'sawtooth', 0.07, w)),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.15, i * 0.13))
+  };
+
+  // ---------- 操作 ----------
+  const keys = {}, touch = { x: 0, z: 0, id: null, fly: null, shoot: null };
+  const WALK = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's', ArrowUp: 'w' };
+  const FLY = { Enter: 1, NumpadEnter: 1, Space: 1 }, SHOOT = { KeyF: 1, KeyJ: 1 };
+  let state = 'menu', gun = 0;
+  const GUNKEY = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }, gunBs = [...document.querySelectorAll('#guns button')];
+  function pick(i, sound) {
+    gun = i; const id = Sim.GUNS[i].id;
+    gunBs.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+    $('shoot').style.setProperty('--g', GUN[id][1]); $('shootIcon').setAttribute('href', '#i-' + id); hero.kid.gem.material.color.set(GUN[id][0]);
+    if (sound) SFX.pick();
+  }
+  gunBs.forEach((b, i) => { b.style.setProperty('--g', GUN[Sim.GUNS[i].id][1]); b.addEventListener('pointerdown', e => { e.preventDefault(); touchMode(e.pointerType !== 'mouse'); pick(i, true); }); });
+  pick(0);
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((WALK[e.code] || FLY[e.code] || SHOOT[e.code]) && (state === 'play' || state === 'count')) { e.preventDefault(); keys[e.code] = true; touchMode(false); }
+    if (e.repeat) return;
+    if (e.code in GUNKEY && (state === 'play' || state === 'count')) pick(GUNKEY[e.code], true);
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') pause(); else if (state === 'pause') resume(); }
+  });
+  addEventListener('keyup', e => { delete keys[e.code]; });
+  function release() {
+    for (const k in keys) delete keys[k];
+    touch.id = touch.fly = touch.shoot = null; touch.x = touch.z = 0; pad.style.transform = knob.style.transform = '';
+  }
+  const pad = $('pad'), knob = $('knob'), stick = $('stick'), flyB = $('fly');
+  function touchMode(on) {
+    if (document.body.classList.contains('touch') === on) return;
+    document.body.classList.toggle('touch', on);
+    pad.querySelectorAll('i').forEach((k, i) => { k.textContent = '▲◀▼▶'[i]; });
+  }
+  let cx = 0, cy = 0, R = 1;
+  function moveStick(e) {
+    let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const l = Math.hypot(x, y);
+    if (l > 1) { x /= l; y /= l; }
+    knob.style.transform = `translate(${x * R * 0.72}px,${y * R * 0.72}px)`;
+    // 小朋友手指不准：稍微一推就全速，中间留一点死区
+    const d = Math.min(1, l), s = d < 0.16 ? 0 : Math.min(1, d / 0.55) / (d || 1);
+    touch.x = x * s; touch.z = y * s;
+    const m = Math.hypot(touch.x, touch.z); if (m > 1) { touch.x /= m; touch.z /= m; }
+  }
+  stick.addEventListener('pointerdown', e => {
+    if (touch.id !== null) return;
+    e.preventDefault(); touchMode(e.pointerType !== 'mouse'); touch.id = e.pointerId;
+    try { stick.setPointerCapture(e.pointerId); } catch (err) {}
+    pad.style.transform = '';
+    const b = pad.getBoundingClientRect(); R = b.width / 2; cx = b.left + R; cy = b.top + R;
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) > R * 1.1) { pad.style.transform = `translate(${e.clientX - cx}px,${e.clientY - cy}px)`; cx = e.clientX; cy = e.clientY; }
+    moveStick(e);
+  });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === touch.id) moveStick(e); });
+  const endStick = e => { if (e.pointerId !== touch.id) return; touch.id = null; touch.x = touch.z = 0; knob.style.transform = pad.style.transform = ''; };
+  const shootB = $('shoot');
+  for (const [b, k] of [[flyB, 'fly'], [shootB, 'shoot']]) {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); touchMode(e.pointerType !== 'mouse'); touch[k] = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (err) {} });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (e.pointerId === touch[k]) touch[k] = null; });
+  }
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(n, endStick);
+  // iPad：不要缩放、不要长按菜单、不要滚动
+  for (const n of ['gesturestart', 'contextmenu', 'selectstart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  function input() {
+    let x = touch.x, z = touch.z, on = {};
+    for (const k in keys) if (WALK[k]) on[WALK[k]] = 1;
+    if (on.a || on.d || on.w || on.s) { x = (on.d || 0) - (on.a || 0); z = (on.s || 0) - (on.w || 0); const l = Math.hypot(x, z) || 1; x /= l; z /= l; }
+    const lit = pad.children;
+    lit[0].classList.toggle('on', z < -0.35); lit[1].classList.toggle('on', x < -0.35); lit[2].classList.toggle('on', z > 0.35); lit[3].classList.toggle('on', x > 0.35);
+    const down = set => Object.keys(set).some(k => keys[k]), fly = touch.fly !== null || down(FLY), shoot = touch.shoot !== null || down(SHOOT);
+    flyB.classList.toggle('on', fly); shootB.classList.toggle('on', shoot);
+    return { x, z, fly, shoot, gun };
+  }
+
+  // ---------- 界面 ----------
+  function rules() {
+    const go = '<svg><use href="#i-arrow"/></svg>', img = n => `<img src="${pics[n]}" alt="">`;
+    const pic = [img('fly'), img('kidz') + go + img('kid'), img('aim') + '<span class="els">' + ['ice', 'bolt', 'fire'].map(n => `<svg style="color:${GUN[n][1]}"><use href="#i-${n}"/></svg>`).join('') + '</span>', '<svg class="w cloud"><use href="#i-cloud"/></svg>'];
+    const html = pic.map((p, i) => `<div class="rule${i === 1 ? ' two' : ''}"><div class="pic">${p}</div><span>${T('r' + (i + 1))}</span></div>`).join('');
+    document.querySelectorAll('.rules').forEach(e => { e.innerHTML = html; });
+  }
+  function texts() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+    document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', T(e.dataset.l)));
+    $('bLang').textContent = T('lang'); rules();
+  }
+  $('avatar').src = pics.me; $('zface').src = pics.zface;
+  texts(); document.body.classList.toggle('mute', muted);
+  touchMode(matchMedia('(pointer: coarse)').matches);
+
+  let bannerT;
+  function banner(text, ms = 1500, cls = '') {
+    const b = $('banner'); b.textContent = text; b.className = 'on ' + cls; clearTimeout(bannerT);
+    bannerT = setTimeout(() => { b.className = cls; }, ms);
+  }
+  let shown = {};
+  function hud() {
+    const sec = Math.ceil(game.time), e = Math.round(game.player.y / Sim.CFG.flyHeight * 100) / 100;
+    if (shown.sec !== sec) {
+      $('time').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+      $('clock').classList.toggle('late', sec <= 10); if (state === 'play' && sec <= 5 && sec > 0) SFX.beep();
+    }
+    if (shown.z !== game.zombies) { const b = $('zn'); b.textContent = game.zombies; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    if (shown.s !== game.saved) $('sn').textContent = game.saved;
+    if (shown.k !== game.kills) $('kn').textContent = game.kills;
+    if (shown.e !== e) flyB.style.setProperty('--e', e);
+    shown = { sec, z: game.zombies, s: game.saved, k: game.kills, e };
+  }
+
+  // ---------- 流程 ----------
+  let game, countT = 0, countN = 0, endT = 0, demo = 0;
+  function newGame() {
+    game = Sim.createGame(); shown = {}; arcs = [];
+    for (const c of game.chars) c.phase = Math.random() * 6;
+  }
+  let tipDone = false, perchTips = 0;
+  function begin() {
+    audioOn(); release(); newGame(); hud();
+    document.body.className = document.body.className.replace(/\b(menu|help)\b/g, '').trim();
+    $('end').hidden = $('paused').hidden = true;
+    state = 'count'; countT = 0; countN = 4; snap = true;
+    if (document.activeElement) document.activeElement.blur();
+  }
+  function pause() { if (state !== 'play') return; state = 'pause'; release(); $('paused').hidden = false; }
+  function resume() { audioOn(); release(); $('paused').hidden = true; state = 'play'; }
+  function finish() {
+    $('endFace').src = pics.fly;
+    $('endTitle').textContent = T(game.allSaved ? 'winAll' : 'win');
+    $('endText').textContent = T('winText')(game.saved, game.kills);
+    $('end').hidden = false; $('banner').className = '';
+  }
+  $('bStart').onclick = $('bAgain').onclick = $('bQuit').onclick = begin;
+  $('bResume').onclick = resume; $('bPause').onclick = pause;
+  $('bLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('zt-lang', lang); texts(); };
+  $('bSound').onclick = () => { muted = !muted; save('zt-mute', muted ? '1' : '0'); document.body.classList.toggle('mute', muted); audioOn(); $('bSound').blur(); };
+  $('bHelp').onclick = () => {
+    const small = matchMedia('(max-width:900px),(max-height:620px)').matches;
+    tipDone = true; document.body.classList.toggle(small ? 'help' : 'nohow'); $('bHelp').blur();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (ac) ac.suspend(); } else if (ac && !muted) ac.resume().catch(() => {}); });
+  addEventListener('blur', release);
+  // 电脑上点一下画面也能开枪
+  $('view').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && state === 'play') { touch.shoot = e.pointerId; $('view').setPointerCapture(e.pointerId); } });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('view').addEventListener(n, e => { if (e.pointerId === touch.shoot) touch.shoot = null; });
+
+  function handle(ev) {
+    const quiet = state === 'menu', c = ev.c;
+    if (!quiet && SFX[ev.type]) SFX[ev.type](ev);
+    if (ev.type === 'tag') puff(c.x, 1, c.z, ['#9dff4a', '#5fd62e', '#d8ff8a'], 18, { speed: 2.4, up: 2, size: 0.11 });
+    if (ev.type === 'turned') puff(c.x, 1, c.z, ['#7bdc3a', '#4d9c2c'], 14, { speed: 3, up: 1.5, size: 0.14 });
+    if (ev.type === 'takeoff') puff(c.x, 0.1, c.z, '#ffffff', 10, { speed: 2.6, up: 0.6, g: 0, size: 0.13, life: 0.45 });
+    if (ev.type === 'land') puff(c.x, 0.1, c.z, '#e8e0ea', 8, { speed: 2.2, up: 0.4, g: 0, size: 0.11, life: 0.4 });
+    if (ev.type === 'perch') puff(c.x, c.y + 0.1, c.z, ['#ffe45a', '#ffffff'], 10, { speed: 2.4, up: 1, g: 2, size: 0.1, life: 0.5 });
+    if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
+    if (ev.type === 'bolt') arcs.push({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
+    if (ev.type === 'hit' && ev.how === 'ice') puff(c.x, 1.2, c.z, ['#ffffff', '#bdeaff', '#7fdcff'], 12, { speed: 2.4, up: 1.6, size: 0.11 });
+    if (ev.type === 'thaw') puff(c.x, 0.6, c.z, ['#7fdcff', '#d6f6ff'], 10, { speed: 1.6, up: 1, size: 0.1 });
+    if (ev.type === 'pop') {
+      if (ev.how === 'ice') puff(c.x, 1.2, c.z, ['#ffffff', '#bdeaff', '#7fdcff', '#4fb9f5'], 34, { speed: 4.2, up: 3, g: 9, size: 0.2, spread: 1.2, life: 0.9 });
+      else if (ev.how === 'fire') { puff(c.x, 1, c.z, ['#6b625f', '#8f8783', '#4a4442'], 20, { speed: 1.2, up: 2.2, g: -1, size: 0.24, spread: 0.7, life: 1.1 }); puff(c.x, 0.8, c.z, ['#ffb12e', '#ff6a1f'], 10, { speed: 2.4, up: 2, size: 0.12 }); }
+      else if (ev.how === 'bolt') puff(c.x, 1.1, c.z, ['#fff04a', '#ffffff', '#9a8cff'], 24, { speed: 4.4, up: 2.4, size: 0.12, life: 0.55 });
+      else puff(c.x, 1.1, c.z, ['#a6f060', '#e4ffb8', '#ffe45a', '#ffffff'], 22, { speed: 3.4, up: 2.2, size: 0.15 });
+    }
+    if (ev.type === 'spawn') puff(c.x, 0.4, c.z, ['#7bdc3a', '#4d9c2c'], 10, { speed: 1.6, up: 2, size: 0.13 });
+    if (quiet) return;
+    if (ev.type === 'horde') banner(T('horde'), 2200, 'warn');
+    if (ev.type === 'perch' && perchTips < 2) { perchTips++; banner(T('perch'), 1300); }
+    if (ev.type === 'win') { state = 'end'; endT = 0; release(); }
+  }
+
+  // ---------- 每一帧 ----------
+  const look = new THREE.Vector3(), want = new THREE.Vector3(), eye = new THREE.Vector3();
+  let snap = true, clockT = 0;
+  function drawChars(dt) {
+    let ri = 0, ices = 0, flames = 0;
+    for (const r of rings) r.visible = false;
+    for (const c of game.chars) {
+      const isP = c.kind === 'player', v = isP ? hero : view[c.look], undead = c.kind === 'zombie' || c.kind === 'gone' || (c.kind === 'turning' && c.turn < 0.55);
+      const r = undead ? v.zombie : v.kid, other = undead ? v.kid : v.zombie;
+      if (other) other.root.visible = false;
+      r.root.visible = c.kind !== 'gone' || c.die > 0;
+      if (!r.root.visible) { v.bang.visible = false; continue; }
+      const fx = undead ? c.fx : null, sp = fx === 'ice' ? 0 : Math.hypot(c.vx, c.vz);
+      if (undead) M.tint(r, fx);
+      if (fx !== 'ice') c.phase += dt * (undead ? 2.2 + sp * 2.1 : 2 + sp * 2.7) * (sp > 0.15 || undead ? 1 : 0);
+      c.air = (c.air || 0) + ((c.ground ? 0 : 1) - (c.air || 0)) * (1 - Math.exp(-9 * dt));
+      r.root.position.set(c.x, c.y, c.z); r.root.rotation.y = c.face;
+      if (fx !== 'ice') M.pose(r, undead ? 'zombie' : 'kid', clockT + (c.look + 2) * 1.7, dt, { phase: c.phase, speed: sp, air: undead ? 0 : c.air, reach: c.reach || fx === 'fire' || fx === 'bolt', scared: c.alarm > 0.3, wave: isP && (state === 'count' || state === 'end'), aim: isP && c.aim > 0, aimY: c.aimY });
+      let s = 1;
+      if (fx === 'ice') {   // 快化开的时候会抖
+        const k = c.fxT < 1 ? Math.sin(clockT * 45) * 0.05 : 0, up = Math.min(1, (Sim.GUNS[1].hold - c.fxT) * 7);
+        r.root.position.x += k;
+        aimAt.position.set(c.x + k, 0, c.z); aimAt.rotation.set(0, c.face, 0); aimAt.scale.set(1, 0.3 + up * 0.7, 1); aimAt.updateMatrix(); iceM.setMatrixAt(ices++, aimAt.matrix);
+      } else if (fx === 'fire') {
+        const g = Math.min(1, (Sim.GUNS[3].hold - c.fxT) * 5);
+        for (let i = 0; i < 7; i++) {
+          const a = i * 2.4 + clockT * 1.5, h = i === 6 ? 1.95 : 0.15 + i * 0.24, w = i === 6 ? 0 : 0.42, f = (0.75 + Math.sin(clockT * 17 + i * 2.1 + c.look) * 0.25) * g;
+          aimAt.position.set(c.x + Math.sin(a) * w, h, c.z + Math.cos(a) * w); aimAt.rotation.set(0, a, Math.sin(clockT * 11 + i) * 0.2); aimAt.scale.set(0.9 * g, f * 1.15, 0.9 * g); aimAt.updateMatrix(); flameM.setMatrixAt(flames++, aimAt.matrix);
+        }
+        if (Math.random() < dt * 14) puff(c.x, 1.9, c.z, ['#ffb12e', '#ff6a1f', '#6b625f'], 1, { speed: 0.6, up: 2, g: -1, size: 0.12, spread: 0.6 });
+      } else if (fx === 'bolt') {
+        r.root.position.y += Math.abs(Math.sin(clockT * 24)) * 0.14; r.root.position.x += Math.sin(clockT * 50) * 0.05;
+        c.arc = (c.arc || 0) - dt;
+        if (c.arc <= 0) {   // 身上绕着小电弧
+          c.arc = 0.1; const a = Math.random() * 6.28, P2 = k => [c.x + Math.sin(a + k * 1.5) * 0.7, 0.4 + k * 0.65, c.z + Math.cos(a + k * 1.5) * 0.7];
+          arcs.push({ pts: [P2(0), P2(1), P2(2)], life: 0.13, next: 9, amp: 0.13, w: 0.05 });
+        }
+      }
+      if (c.kind === 'turning') {
+        r.root.rotation.y += (1.3 - c.turn) * 9; s = 1 + Math.sin(c.turn * 22) * 0.07;
+        const g = rings[ri++ % rings.length]; g.visible = true; g.position.set(c.x, 0, c.z); g.rotation.y = clockT * 7; g.scale.setScalar(0.85 + Math.sin(clockT * 12) * 0.08);
+      }
+      if (c.kind === 'gone') { s = c.die / 0.4; r.root.rotation.y += (0.4 - c.die) * 22; r.root.position.y = (0.4 - c.die) * 2; }
+      r.root.scale.setScalar(s * (undead ? 1.05 : 1));
+      if (isP) {
+        // 光圈画在脚下能站的地方；下面是房顶、云朵这类停靠点时变成金色
+        const h = Sim.supportAt(c.x, c.z, c.y); spot.visible = h !== null;
+        if (h !== null) { spot.position.set(c.x, h + 0.06, c.z); spot.material.color.set(h > 0.1 ? '#ffd22e' : '#4cc4ff'); spot.scale.setScalar(1 + Math.min(0.5, (c.y - h) * 0.05)); }
+        if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, ['#bff0ff', '#6fd0ff', '#ffffff'], 1, { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
+      } else {
+        const b = v.bang; b.visible = c.kind === 'kid' && c.alarm > 0.25;
+        if (b.visible) { b.position.set(c.x, 2.75 + Math.sin(clockT * 9 + c.look) * 0.08, c.z); b.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); }
+      }
+    }
+    for (let i = 0; i < 24; i++) {
+      const s = game.shots[i];
+      if (s) { aimAt.position.set(s.x, s.y, s.z); aimAt.lookAt(s.x + s.dx, s.y + s.dy, s.z + s.dz); const id = s.g.id;
+        if (id === 'fire') aimAt.scale.set(0.24, 0.24, 0.34); else if (id === 'ice') aimAt.scale.set(0.17, 0.17, 0.4); else aimAt.scale.set(0.13, 0.13, 0.42);
+        bolts.setColorAt(i, col.set(GUN[id][0]));
+        if (id !== 'star' && Math.random() < dt * 60) puff(s.x, s.y, s.z, id === 'fire' ? ['#ffb12e', '#ff5a1f', '#ffe45a'] : ['#ffffff', '#bdeaff'], 1, { speed: 0.4, up: 0.4, g: 0, size: id === 'fire' ? 0.17 : 0.1, life: 0.35, spread: 0.2 });
+      } else aimAt.scale.setScalar(0);
+      aimAt.updateMatrix(); bolts.setMatrixAt(i, aimAt.matrix);
+    }
+    bolts.instanceMatrix.needsUpdate = bolts.instanceColor.needsUpdate = true;
+    iceM.count = ices; flameM.count = flames; iceM.instanceMatrix.needsUpdate = flameM.instanceMatrix.needsUpdate = true;
+    drawArcs(dt);
+    const b = game.ball, sp = Math.hypot(b.vx, b.vz);
+    world.ball.position.set(b.x, 0.32, b.z);
+    if (sp > 0.02) world.ball.rotateOnWorldAxis(want.set(b.vz / sp, 0, -b.vx / sp), sp * dt / 0.32);
+  }
+  function drawCam(dt) {
+    const p = game.player, a = cam.aspect, far = a > 1.25 ? 1 : Math.min(1.75, 1.25 / a), menu = state === 'menu';
+    const lim = Math.max(5, 23.5 - 12.4 * Math.min(1, a / 1.77) * far);
+    const up = Math.min(1, p.y / 4);   // 飞高了，镜头跟着升高，也能看到操场外面
+    want.set(THREE.MathUtils.clamp(p.x, -lim - up * 9, lim + up * 9), 0.6 + p.y * 0.85, THREE.MathUtils.clamp(p.z, -6.5 - up * 12, 7) - 2.6 + (menu ? 2.5 : 0));
+    if (snap) look.copy(want); else look.lerp(want, 1 - Math.exp(-4.5 * dt));
+    snap = false;
+    eye.set(0, 11, 21.8).multiplyScalar((menu ? 1.02 : 1) * far);
+    cam.position.copy(look).add(eye);
+    if (menu && !calm) cam.position.x += Math.sin(clockT * 0.25) * 2.5;
+    cam.lookAt(look);
+    // 阴影只算镜头附近，跟着镜头走；按格子移动，影子边缘不会抖
+    const q = 42 / 2048 * 8;
+    sun.target.position.set(Math.round(look.x / q) * q, 0, Math.round((look.z - 1) / q) * q);
+    sun.position.copy(sun.target.position).add(sunOff);
+  }
+
+  let last = performance.now(), slow = 0, frames = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const raw = (now - last) / 1000; last = now;
+    const dt = Math.min(0.05, Math.max(0.001, raw));
+    if (state === 'pause') return;
+    clockT += dt;
+    if (state === 'menu') {
+      demo += dt; game.step(dt, Sim.bot(game));
+      if (demo > 70 || game.over) { demo = 0; newGame(); }
+    } else if (state === 'count') {
+      countT -= dt;
+      if (countT <= 0) {
+        countN--; countT = 0.75;
+        if (countN > 0) { banner(countN, 600, 'num'); SFX.beep(); } else { banner(T('go'), 900); SFX.go(); state = 'play'; }
+      }
+    } else if (state === 'play') {
+      game.step(dt, input()); hud();
+      if (!tipDone && game.t > 12) { tipDone = true; document.body.classList.add('nohow'); }   // 说明牌看完就收起来，点 ? 再打开
+    }
+    else if (state === 'end') {
+      const before = endT; endT += dt;
+      if (Math.random() < dt * 14) puff(look.x + (Math.random() - 0.5) * 16, look.y + 6.5, look.z + (Math.random() - 0.5) * 8, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e'], 5, { speed: 1.5, up: -0.5, g: 2.5, size: 0.13, life: 2.4, spread: 3 });
+      for (const c of game.chars) { c.vx *= 0.9; c.vz *= 0.9; if (c.kind === 'gone') c.die = Math.max(0, c.die - dt); }
+      const pl = game.player; if (!pl.ground) { const h = Sim.supportAt(pl.x, pl.z, pl.y) || 0; pl.y = Math.max(h, pl.y - dt * 5); pl.ground = pl.y === h; }
+      if (before < 1.3 && endT >= 1.3) finish();
+    }
+    for (const ev of game.events.splice(0)) handle(ev);
+    if (wind) wind.gain.setTargetAtTime(!muted && state === 'play' && !game.player.ground ? 0.05 : 0, ac.currentTime, 0.12);
+    drawChars(dt); drawDots(dt); drawCam(dt);
+    renderer.render(scene, cam);
+    // 平板太慢就自动降一点清晰度，保证流畅
+    if (raw < 0.25) { slow += raw; if (++frames === 90) { if (slow / 90 > 0.024 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); resize(); } slow = frames = 0; } }
+  }
+  newGame(); hud();
+  // 开始前把所有东西（云、枪、僵尸……）先画一遍，免得玩到一半第一次出现时卡一下
+  {
+    const all = []; scene.traverse(o => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    cam.position.set(0, 14, 24); cam.lookAt(0, 0, 0); renderer.render(scene, cam);
+    for (const [o, v, f] of all) { o.visible = v; o.frustumCulled = f; }
+  }
+  window.zombieTag = { get game() { return game; }, get state() { return state; }, info: renderer.info };
+  requestAnimationFrame(frame);
+}
