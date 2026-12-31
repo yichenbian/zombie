@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>僵尸抓人</title>
-<meta name="claude:search" content="A 3D browser game for kids set in a school playground, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，会飞的小男孩。">
+<meta name="claude:search" content="A 3D browser game for kids set in a school playground or on the ocean floor, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，海底世界，会飞的小男孩。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,6 +23,7 @@
   <symbol id="i-bolt" viewBox="0 0 48 48"><path d="M29 3 9 27h12l-4 18 22-26H26Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
   <symbol id="i-fire" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M25 2c2 8 14 14 14 27 0 10-7 16-15 16S9 39 9 30c0-7 4-10 6-16 3 2 4 5 4 8 5-5 7-12 6-20Zm0 24c-1 5-6 6-6 11 0 3 2 5 5 5s6-2 6-6c0-4-4-6-5-10Z" fill="currentColor"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 72 60"><path d="M8 32 36 8l28 24v26H8Z" fill="#ffd9a0" stroke="#22304f" stroke-width="4" stroke-linejoin="round"/><path d="M3 34 36 6l33 28" fill="none" stroke="#c9546c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="m36 24 4 8 9 1-6.5 6 1.5 9-8-4-8 4 1.5-9-6.5-6 9-1Z" fill="#4aa8f5"/></symbol>
+  <symbol id="i-whale" viewBox="0 0 72 60"><path d="M6 34c0-12 11-20 25-20 13 0 19 9 23 15 3 4 7 3 7-2-6-1-9-6-9-12 5-1 8 1 10 4 2-4 5-6 9-6 1 7-2 12-7 14 1 16-9 25-26 25C19 52 6 46 6 34Z" fill="#4aa8f5" stroke="#22304f" stroke-width="3.500" stroke-linejoin="round"/><path d="M9 39c7 4 20 5 31 1-2 7-8 10-17 10C15 50 10 45 9 39Z" fill="#e6f6ff"/><circle cx="19" cy="31" r="2.800" fill="#22304f"/><path d="M29 9c0-4-3-6-7-6M31 9c0-4 3-6 7-6" fill="none" stroke="#4aa8f5" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 48 32"><path d="M2 12h24V3l20 13-20 13v-9H2Z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path class="cross" d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
@@ -66,15 +67,19 @@
 <div id="start" class="screen">
   <h1 data-t="title"></h1>
   <div class="rules wide"></div>
+  <div id="maps">
+    <button data-map="school"><svg><use href="#i-cloud"/></svg><span data-t="school"></span></button>
+    <button data-map="sea"><svg><use href="#i-whale"/></svg><span data-t="sea"></span></button>
+  </div>
   <div class="row"><button class="big" id="bStart" data-t="start"></button><button class="lang" id="bLang"></button></div>
 </div>
 <div id="paused" class="screen" hidden>
   <div class="card"><h2 data-t="paused"></h2>
-    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button></div>
+    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button><button class="lang other"></button></div>
 </div>
 <div id="end" class="screen" hidden>
   <div class="card"><img id="endFace" alt=""><h2 id="endTitle"></h2><p id="endText"></p>
-    <button class="big" id="bAgain" data-t="again"></button></div>
+    <button class="big" id="bAgain" data-t="again"></button><button class="lang other"></button></div>
 </div>
 <div id="fail" hidden></div>
 
@@ -82,6 +87,7 @@
 <script src="js/sim.js"></script>
 <script src="js/models.js"></script>
 <script src="js/world.js"></script>
+<script src="js/sea.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

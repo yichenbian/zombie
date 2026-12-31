@@ -155,15 +155,16 @@
     scene.add(decal(lines, 14, 14, -14.6, -3));
   }
 
-  window.buildWorld = function (scene) {
-    const b = new Batch();
+  window.Worlds = { tools: { canvas, decal, LEAF, BLOB } };
+  Worlds.school = function () {
+    const scene = new THREE.Group(), b = new Batch(), { OBST, TREES, CLOUDS } = Sim.MAPS.school;
     ground(scene); school(b, scene);
     // 路沿
     for (const s of [-1, 1]) b.add(rbox(0.5, 0.24, 28.6, 0.06), '#d9d2d6', [s * 23.1, 0.08, 1]);
     b.add(rbox(46.6, 0.24, 0.5, 0.06), '#d9d2d6', [0, 0.08, 15.1]);
     for (const s of [-1, 1]) b.add(rbox(17.5, 0.24, 0.5, 0.06), '#d9d2d6', [s * 14.4, 0.08, -12.9]);
 
-    for (const o of Sim.OBST) {
+    for (const o of OBST) {
       if (o.type === 'bench') bench(b, o.x, o.z);
       if (o.type === 'planter') {
         b.add(G.cyl, ['#a98f86', '#d8c3b4'], [o.x, 0.32, o.z], [0, 0, 0], [o.r, 0.64, o.r]);
@@ -206,7 +207,7 @@
       }
     }
     // 树和灌木围一圈，前排矮一点，不挡视线
-    for (const [x, z, s] of Sim.TREES) tree(b, x, z, s);
+    for (const [x, z, s] of TREES) tree(b, x, z, s);
     for (let x = -30; x <= 30; x += 7.5) foliage(b, x + rnd() * 2, 2.6, -29 - rnd() * 3, 3.2, 40);
     for (const [x, z, r] of [[-14.6, -14, 0.95], [-11.5, -14.3, 0.8], [8, -14.2, 1], [11, -14.4, 0.85], [14.6, -14.2, 1], [-23.9, 13, 0.9]]) bush(b, x, z, r);
     for (let x = -21; x < 22; x += 3.1) bush(b, x + rnd(), 16.6 + rnd() * 0.5, 0.75 + rnd() * 0.25);
@@ -223,7 +224,7 @@
 
     // 云朵：飞得特别高才够得着，也能站
     const cb = new Batch();
-    for (const [x, y, z] of Sim.CLOUDS) for (const [dx, dy, dz, r] of [[0, 0, 0, 1.15], [1.35, -0.1, 0.1, 0.95], [-1.35, -0.08, 0, 1], [2.3, -0.3, 0, 0.62], [-2.3, -0.3, 0.1, 0.66], [0.6, -0.15, 0.7, 0.85], [-0.7, -0.15, -0.6, 0.85]])
+    for (const [x, y, z] of CLOUDS) for (const [dx, dy, dz, r] of [[0, 0, 0, 1.15], [1.35, -0.1, 0.1, 0.95], [-1.35, -0.08, 0, 1], [2.3, -0.3, 0, 0.62], [-2.3, -0.3, 0.1, 0.66], [0.6, -0.15, 0.7, 0.85], [-0.7, -0.15, -0.6, 0.85]])
       cb.add(BLOB, ['#cfe4fa', '#ffffff'], [x + dx, y - 0.62 + dy, z + dz], [0, 0, 0], [r, r * 0.62, r]);
     const clouds = new THREE.Mesh(cb.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#5f7f9f', emissiveIntensity: 0.35 })); scene.add(clouds);
     // 停靠点上画星星，告诉小朋友这里能站
@@ -235,8 +236,6 @@
 
     const mesh = new THREE.Mesh(b.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    scene.background = new THREE.Color('#bfe3fb');
-    scene.fog = new THREE.Fog('#cfe8f7', 38, 85);
 
     // 足球
     const ballTex = canvas(256, 128, (g, w, h) => {
@@ -245,6 +244,6 @@
     });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshLambertMaterial({ map: ballTex }));
     ball.castShadow = true; scene.add(ball);
-    return { ball };
+    return { root: scene, ball, sky: '#bfe3fb', fog: ['#cfe8f7', 38, 85], hemi: ['#dfeaff', '#c9a58c', 1.75], sun: ['#ffe9c4', 2.7] };
   };
 })();

@@ -91,6 +91,17 @@
     return m;
   }
 
+  // 泡泡：边上亮、中间透明，左上角一小点高光（给一次画很多个的 InstancedMesh 用）
+  function bubbleMat() {
+    const m = new THREE.MeshBasicMaterial({ color: '#e2fbff', transparent: true, depthWrite: false });
+    m.onBeforeCompile = s => {
+      s.vertexShader = 'varying vec3 vN2; varying vec3 vP2;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vN2 = normalize(normalMatrix * mat3(instanceMatrix) * normal); vP2 = mvPosition.xyz;');
+      s.fragmentShader = 'varying vec3 vN2; varying vec3 vP2;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
+        'vec3 hn = normalize(vN2); float he = 1.0 - max(0.0, dot(hn, normalize(-vP2))); float hs = smoothstep(0.975, 0.99, dot(hn, normalize(vec3(-0.62, 0.5, 0.6))));\n diffuseColor.a = 0.08 + 0.85 * pow(he, 2.4) + hs * 0.6;\n#include <opaque_fragment>');
+    };
+    return m;
+  }
+
   const SKIN = ['#ffd9b8', '#ffd2ad', '#f3bd92', '#c98d62'];
   // 14 个小朋友 + 1 个最早的僵尸
   const LOOKS = [
@@ -360,7 +371,7 @@
   }
 
   function lights(scene, shadow) {
-    scene.add(new THREE.HemisphereLight('#dfeaff', '#c9a58c', 1.75));
+    const hemi = new THREE.HemisphereLight('#dfeaff', '#c9a58c', 1.75); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffe9c4', 2.7);
     sun.position.set(18, 34, 16);
     if (shadow) {
@@ -369,8 +380,9 @@
       sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     }
     scene.add(sun, sun.target);
+    sun.hemi = hemi;
     return sun;
   }
 
-  window.Models = { Batch, G, rbox, rimMat, rig, tint, pose, portraits, lights, LOOKS, HERO, MAT };
+  window.Models = { Batch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, LOOKS, HERO, MAT };
 })();
