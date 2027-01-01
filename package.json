@@ -7,7 +7,8 @@
     "balance": "node tests/balance.js",
     "stamp": "node tests/stamp.js",
     "test:web": "node tests/web/run.js",
-    "test:ipad": "node tests/ipad/run.js"
+    "test:ipad": "node tests/ipad/run.js",
+    "relay:deploy": "npx wrangler@4.177.0 deploy -c relay/wrangler.jsonc"
   },
   "engines": { "node": ">=22" },
   "devDependencies": {

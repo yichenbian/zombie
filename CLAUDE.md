@@ -12,6 +12,7 @@ npm test                     # 规则和页面检查，约 10 秒，每次改完
 npm run stamp                # 改了任何 js/css 之后必须跑，否则 npm test 会红
 npm run test:web             # 真的 Chrome，五种屏幕 × 两张地图
 npm run test:ipad            # 模拟 iPad + 真的 Safari，真的点屏幕；要 Mac 和 Xcode
+npm run relay:deploy         # 改了 relay/ 之后，把中转发布到 Cloudflare
 npm run balance              # 自动玩家玩很多局，打印难度表
 
 node --test tests/unit/guns.test.js                                # 只跑一个文件
@@ -40,7 +41,8 @@ GitHub Pages 直接用 `main` 分支的根目录，推到 `main` 就马上上线
 - **地图是一份数据、两处使用。** `js/map-*.js` 里的障碍物、停靠点等，`sim.js` 用来算碰撞和停靠，`world.js` / `sea.js` 按同一份数据摆模型。只改一边，看到的和碰到的就对不上。`Sim.use(id)` 切换的是全局当前地图，要在 `createGame` 之前调用。
 - **加地图**：新的 `map-*.js`，加进 `sim.js` 的 `MAPS`、`Worlds[id]`、`index.html`（脚本和按钮）、两种语言的文字，再照 `tests/unit/soak-sea.test.js` 加一个文件。
 - **`js/main.js`** 管其余的：中英文字（`TEXT`）、操作、界面、小地图、声音（全部现场合成，没有音频文件）、流程和每帧绘制。`window.zombieTag` 是留给测试看的入口。
-- **两个人玩。** `js/link.js` 管连接（WebRTC 直连，PeerJS 的公共服务器只介绍双方认识，没有中转，所以有的网络连不上）；`js/sync.js` 管传什么，不碰画面，能在 Node 里测。开房间的那台算全部规则，每秒发 20 次全场情况；加入的那台只算自己的走和飞（`G.move`），其他人晚 0.1 秒照着摆。规则里新加的事件要写进 `sync.js` 的 `EVENT`，新加的角色状态也要一起传，否则加入的那台看不到。两边的版本号必须一样才能一起玩。
+- **两个人玩。** `js/link.js` 管连接，两条路同时试：先用 WebRTC 直连（PeerJS 的公共服务器只介绍双方认识），几秒钟还不通就走我们自己的中转；`js/sync.js` 管传什么，不碰画面，能在 Node 里测。开房间的那台算全部规则，每秒发 20 次全场情况；加入的那台只算自己的走和飞（`G.move`），其他人晚 0.1 秒照着摆。规则里新加的事件要写进 `sync.js` 的 `EVENT`，新加的角色状态也要一起传，否则加入的那台看不到。两边的版本号必须一样才能一起玩。
+- **中转在 `relay/`。** 放在 Cloudflare 免费账号上（Worker + Durable Object），只把一个人的话原样交给另一个人。规则在 `relay/room.mjs`，测试用的服务器用同一份；地址写在 `js/link.js` 的 `RELAY`。改了 `relay/` 要另外运行 `npm run relay:deploy`（先 `npx wrangler login`），推到 `main` 不会更新它。
 - **性能靠合并。** 场上有几十个角色，要在平板上流畅：每个角色合并成一个带骨头的网格，不动的景物按位置一格一格合并，镜头外的不画。加东西时用现有的 `Batch` / `ZoneBatch` / `Cells`，不要一件一件加 Mesh；`test:web` 会检查绘制次数和三角形数。
 
 ## 测试里要知道的

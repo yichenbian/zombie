@@ -27,8 +27,8 @@ try { ({ chromium } = require('playwright-core')); } catch (e) { stop('还没装
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 
   const jobs = []; for (const s of Object.keys(SIZES)) for (const map of MAP_IDS) if ((!size || s === size) && (!only || map === only)) jobs.push({ name: s + ' ' + map, size: SIZES[s], map });
-  // 两个人玩：[开房间的屏幕, 加入的屏幕, 地图]
-  for (const [a, b, map] of [['desktop', 'ipad', 'school'], ['phone', 'ipad-tall', 'sea'], ['phone-tall', 'desktop', 'school']]) if ((!size || size === a || size === b) && (!only || only === map)) jobs.push({ name: `两人 ${a}+${b}`, a: SIZES[a], b: SIZES[b], map, duo: true });
+  // 两个人玩：[开房间的屏幕, 加入的屏幕, 地图, 走中转]
+  for (const [a, b, map, relay] of [['desktop', 'ipad', 'school'], ['phone', 'ipad-tall', 'sea'], ['phone-tall', 'desktop', 'school'], ['ipad', 'desktop', 'sea', true], ['ipad-tall', 'ipad', 'school', true]]) if ((!size || size === a || size === b) && (!only || only === map)) jobs.push({ name: `两人 ${a}+${b}${relay ? ' 中转' : ''}`, a: SIZES[a], b: SIZES[b], map, relay, duo: true });
   const todo = args.includes('--duo') ? jobs.filter(j => j.duo) : [...jobs]; let bad = 0, n = 0;
   // 最多同时开三个网页，再多电脑会太忙
   await Promise.all(Array.from({ length: Math.min(3, +opt('pages') || 3) }, async () => {

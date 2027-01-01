@@ -1,7 +1,7 @@
 // 在 iPad 的网页里跑。?id=名字 只报告现在的情况，等别人来点；再加 &auto=1 就自己从头检查一遍
 (() => {
   const Q = new URLSearchParams(location.search), id = Q.get('id') || 'x', $ = s => document.querySelector(s);
-  window.ZT_PEER = { host: '127.0.0.1', port: +location.port, path: '/', secure: false, config: { iceServers: [] } };   // 两个人玩：用自己电脑上的介绍服务器
+  window.ZT_PEER = { host: '127.0.0.1', port: +location.port, path: '/', secure: false, config: { iceServers: [], iceTransportPolicy: id === 'duo-host' ? 'relay' : 'all' } }; window.ZT_RELAY = 'ws://127.0.0.1:' + location.port;   // 两个人玩：用自己电脑上的服务器。iPad 开房间那一次挡住直连，只能走中转
   let chain = Promise.resolve(); const last = [];   // last：最近收到的触摸，漏点时好查原因
   const log = (...a) => { const t = id + ' ' + a.map(v => typeof v === 'string' ? v : JSON.stringify(v)).join(' '); return chain = chain.then(() => fetch('/log', { method: 'POST', body: t }).catch(() => {})); };
   addEventListener('error', e => log('ERROR', e.message || '打不开 ' + (e.target.src || e.target.href)), true);
@@ -56,7 +56,7 @@
     (function watch() { const f = T.g.players.find(p => p !== T.g.player); if (f) T.friendTop = Math.max(T.friendTop, f.y); T.top = Math.max(T.top, T.g.player.y); if (T.g.cool > 0) T.fired++; requestAnimationFrame(watch); })();
     setInterval(report, 250);
     for (const t of ['pointerdown', 'pointercancel', 'click']) addEventListener(t, e => { const b = e.target.closest && e.target.closest('button'); last.push(`${t} ${(b && (b.id || b.dataset.map)) || e.target.id || e.target.tagName} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${Math.round(performance.now())}毫秒`); last.splice(0, last.length - 6); }, true);
-    if (id.startsWith('duo')) until(() => T.g.players.length === 2 && zombieTag.state === 'play' && T.g.t > 1, 60000).then(async ok => { if (ok) log('每秒画面：两个人玩', await fps(3000)); });
+    if (id.startsWith('duo')) until(() => T.g.players.length === 2 && zombieTag.state === 'play' && T.g.t > 1, 60000).then(async on => { if (!on) return; const via = zombieTag.duo.link.via; ok(via === (id === 'duo-host' ? 'relay' : 'direct'), '两个人玩，走对了路', via); log('每秒画面：两个人玩', await fps(3000)); });
     if (!Q.get('auto')) return;
     try { await wait(500); await auto(); } catch (e) { await log('FAIL 测试停下来了', e.stack || String(e)); }
     await log('DONE'); T.done = true;

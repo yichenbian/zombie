@@ -4,14 +4,17 @@ const { openSpot } = require('../lib/sim.js'), { keyboard, fingers } = require('
 const SCRIPT = fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8');
 const HUD = ['.hearts', '.name', '#clock', '#count', '#tools', '#mini', '#pad', '#guns', '#shoot', '#fly'];
 
-async function duo(browser, url, { name, a, b, map }, { shots, fail, fonts }) {
+// relay：直连不通，只能走中转（学校的 Wi-Fi 就是这样）
+async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, fonts }) {
   const errors = [], fails = [], times = [], port = +new URL(url).port; let count = 0;
   async function open(size, go = url) {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: !!size.touch, isMobile: !!size.touch }), page = await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.on('pageerror', e => errors.push(e.stack)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     await page.addInitScript(SCRIPT);
-    await page.addInitScript(port => { window.ZT_PEER = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } }; }, port);   // 不用网上的介绍服务器
+    await page.addInitScript(([port, relay]) => {   // 不用网上的服务器
+      window.ZT_PEER = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [], iceTransportPolicy: relay ? 'relay' : 'all' } }; window.ZT_RELAY = 'ws://127.0.0.1:' + port;
+    }, [port, relay]);
     if (!fonts) await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ contentType: 'text/css', body: '' }));
     await page.goto(go); const p = {
       page, size, run: (f, x) => page.evaluate(f, x), close: () => ctx.close(),
@@ -52,6 +55,7 @@ async function duo(browser, url, { name, a, b, map }, { shots, fail, fonts }) {
       code = await A.page.textContent('#roomCode'); await B.hands.press('#bJoin');
       if (B.size.touch) for (const k of code) await B.hands.press(`#nums [data-n="${k}"]`); else await B.page.keyboard.type(code);
       await joined(); for (const p of all) { await p.when(() => document.querySelector('#bGo').offsetWidth > 0, '开始按钮'); await p.card(); }
+      const via = await both(() => zombieTag.duo.link.via, '哪条路').then(() => Promise.all(all.map(p => p.run(() => zombieTag.duo.link.via)))); need(via.every(v => v === (relay ? 'relay' : 'direct')), '走错了路 ' + via);
     });
     await step('第三个人进不来', async () => {
       const C = await open(a, url + '?room=' + code);
