@@ -1,0 +1,16 @@
+{
+  "name": "zombie-tag",
+  "private": true,
+  "description": "僵尸抓人：游戏本身不需要安装任何东西，这里只有测试命令",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "balance": "node tests/balance.js",
+    "stamp": "node tests/stamp.js",
+    "test:web": "node tests/web/run.js",
+    "test:ipad": "node tests/ipad/run.js"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

@@ -31,25 +31,30 @@
   } catch (e) { console.error(e); fail(); throw e; }
 
   let ratio = Math.min(devicePixelRatio || 1, 2);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.info.autoReset = false;   // 每帧自己清零，这样 zombieTag.info 里连影子也算进去
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 1, 130);
+  scene.matrixAutoUpdate = false;    // 场景自己不动，里面看不见的东西就不用每帧重算位置
   const sun = M.lights(scene, true);
   const sunOff = sun.position.clone();
 
+  // 横屏时枪按钮靠近中间：走到最右边，你要停在按钮的左边。east 是那时你离画面中间多远（占半个画面的几成）
+  let east = 0.4;
+  function measure() { east = innerWidth > innerHeight ? THREE.MathUtils.clamp(($('guns').getBoundingClientRect().left / innerWidth * 2 - 1.1) * 0.78, 0, 0.4) : 0.4; }
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
+    sizeMini(); measure();
   }
-  addEventListener('resize', resize); resize();
 
   // ---------- 场景：学校或海底。第一次去的时候才搭 ----------
   const built = {}; let world;
   function loadWorld() {
     Sim.use(map);
-    if (world) world.root.visible = false;
+    if (world) world.root.visible = world.root.matrixWorldAutoUpdate = false;
     if (!built[map]) { built[map] = Worlds[map](); scene.add(built[map].root); }
-    world = built[map]; world.root.visible = true;
+    world = built[map]; world.root.visible = world.root.matrixWorldAutoUpdate = true;
     scene.background = new THREE.Color(world.sky); scene.fog = new THREE.Fog(...world.fog);
     sun.hemi.color.set(world.hemi[0]); sun.hemi.groundColor.set(world.hemi[1]); sun.hemi.intensity = world.hemi[2];
     sun.color.set(world.sun[0]); sun.intensity = world.sun[1];
@@ -57,41 +62,51 @@
   loadWorld();
 
   // ---------- 角色 ----------
-  const view = Array.from({ length: Sim.CFG.kids + Sim.CFG.extra }, (_, i) => M.LOOKS[i % M.LOOKS.length]).map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
-  const hero = { kid: M.rig(M.HERO, false) };
-  for (const v of [...view, hero]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; scene.add(r.root); }
+  const MANY = Sim.CFG.kids + Sim.CFG.extra;   // 除了你以外一共多少人，下面各种“一次画很多个”的数量都按它算
+  const view = Array.from({ length: MANY }, (_, i) => M.LOOKS[i % M.LOOKS.length]).map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
+  const hero = { kid: M.rig(M.HERO, false) }, rigs = [];
+  const people = new THREE.Group(); people.matrixWorldAutoUpdate = false; scene.add(people);   // 位置由 drawChars 自己算，镜头外面的人不算
+  for (const v of [...view, hero]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; people.add(r.root); rigs.push(r); }
 
-  // 子弹（帮手们一起开枪，所以要多）
-  const SHOTS = 120;
-  const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial(), SHOTS), aimAt = new THREE.Object3D();
+  // 现在镜头里看得到 (x,y,z) 吗？r 是东西的大小。看不到的人不摆动作，也不冒烟花
+  const frustum = new THREE.Frustum(), ballS = new THREE.Sphere(), viewM = new THREE.Matrix4();
+  function inView(x, y, z, r = 1.6) { ballS.center.set(x, y, z); ballS.radius = r; return frustum.intersectsSphere(ballS); }
+
+  // 子弹：一次最多几个人一起开枪 × 每颗飞 1.1 秒里能再开几枪
+  const GUNNERS = Math.min(MANY, Sim.CFG.palGuns || MANY) + 1, SHOTS = GUNNERS * (Math.ceil(1.1 / Math.min(...Sim.GUNS.map(g => g.gap))) + 1);
+  const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial(), SHOTS), aimAt = new THREE.Object3D();
   bolts.frustumCulled = false; scene.add(bolts);
   const GUN = { star: ['#ffe23d', '#ff9d2e'], ice: ['#7fdcff', '#2aa5ee'], bolt: ['#fff04a', '#7a5cf0'], fire: ['#ff7a1f', '#ef4a2c'] };   // [子弹, 按钮]
   for (let i = 0; i < SHOTS; i++) bolts.setColorAt(i, new THREE.Color(GUN.star[0]));
 
   // 冰块、火苗、闪电：都是一次画很多个，僵尸再多也不卡
-  const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; };
+  const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  // 大家的影子：简单小人，只在算影子的时候画，画面上不画
+  const shadeM = many(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial(), (MANY + 1) * M.SHADES); let shades = 0;
+  shadeM.castShadow = true; shadeM.onBeforeShadow = () => { shadeM.count = shades; }; shadeM.onBeforeRender = () => { shadeM.count = 0; };
   const iceMat = M.rimMat('#ffffff', 0.9); iceMat.transparent = true; iceMat.opacity = 0.55; iceMat.depthWrite = false;
   const iceGeo = new M.Batch().add(M.rbox(1.5, 2.3, 1.6, 0.16), ['#58baf5', '#c4eeff'], [0, 1.17, 0.12]);
   for (let i = 0; i < 9; i++) { const a = i * 0.7; iceGeo.add(M.G.cone, ['#8fd8ff', '#ffffff'], [Math.sin(a) * 0.86, 0.22, 0.12 + Math.cos(a) * 0.9], [Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45], [0.2, 0.5 + (i % 3) * 0.2, 0.2]); }
   const iceM = many(iceGeo.geometry(), iceMat, view.length);
   // 火苗：下面圆、上面尖，尖儿歪一点
-  const tongue = new THREE.LatheGeometry([[0, 0], [0.17, 0.06], [0.25, 0.2], [0.22, 0.38], [0.13, 0.6], [0.06, 0.82], [0, 1.05]].map(p => new THREE.Vector2(...p)), 10), tp = tongue.attributes.position;
+  const tongue = new THREE.LatheGeometry([[0, 0], [0.17, 0.06], [0.25, 0.2], [0.22, 0.38], [0.13, 0.6], [0, 1.05]].map(p => new THREE.Vector2(...p)), 7), tp = tongue.attributes.position;
   for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 3.4) * 0.09 * y); }
   const flameGeo = new M.Batch().add(tongue, ['#fff04a', '#f01c00']).add(tongue, ['#ffd22e', '#ff5a0a'], [0.2, 0, 0.05], [0, 2, -0.25], 0.62).add(tongue, ['#ffd22e', '#ff5a0a'], [-0.18, 0, 0.05], [0, 4, 0.25], 0.55).geometry();
   const flameM = many(flameGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), view.length * 7);
-  const SEG = 800, segGeo = new THREE.BoxGeometry(1, 1, 1);
+  // 闪电最多几段：帮手每人一条细的（≤12 段），触电的僵尸身上（≤12 段），再加你自己的大闪电
+  const SEG = MANY * 24 + 240, segGeo = new THREE.BoxGeometry(1, 1, 1);
   const glowM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#5b54ff', transparent: true, opacity: 0.6, depthWrite: false }), SEG);
   const coreM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#fff98a', transparent: true, depthWrite: false }), SEG);
   glowM.renderOrder = 3; coreM.renderOrder = 4;   // 亮芯画在外圈光的上面
   let arcs = [];
-  // 两点之间拐来拐去的一条闪电
+  // 两点之间拐来拐去的一条闪电；细的不分叉
   function zigzag(a, b, amp, w, out) {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.min(16, Math.ceil(len / (amp * 2.2))));
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.min(w > 0.09 ? 16 : 12, Math.ceil(len / (amp * 2.2))));
     let q = a;
     for (let i = 1; i <= n; i++) {
       const j = i < n ? amp : 0, t = i / n, e = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t + (Math.random() - 0.5) * 2 * j);
       out.push([q, e, w]);
-      if (i < n && w > 0.06 && Math.random() < 0.3) out.push([e, e.map((v, k) => v + (b[k] - a[k]) / len * 0.5 + (Math.random() - 0.5) * 1.3), w * 0.55]);   // 小分叉
+      if (i < n && w > 0.09 && Math.random() < 0.3) out.push([e, e.map((v, k) => v + (b[k] - a[k]) / len * 0.5 + (Math.random() - 0.5) * 1.3), w * 0.55]);   // 小分叉
       q = e;
     }
     return out;
@@ -116,12 +131,21 @@
 
   // 海底：小朋友头上的泡泡头盔，边上亮、中间透明
   const helmMat = M.bubbleMat();
-  const helmM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 22, 14), helmMat, view.length + 1), helmAt = new THREE.Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, 0.5, 0), m4 = new THREE.Matrix4();
+  const helmM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), helmMat, view.length + 1), helmAt = new THREE.Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, 0.5, 0), m4 = new THREE.Matrix4();
   helmM.frustumCulled = false; helmM.renderOrder = 2; scene.add(helmM);
 
   // 玩家脚下的落点光圈
   const spot = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 36), new THREE.MeshBasicMaterial({ color: '#4cc4ff', transparent: true, opacity: 0.85, depthWrite: false }));
   spot.rotation.x = -Math.PI / 2; scene.add(spot);
+
+  // 帮手多了，在你头顶上放一个金色小箭头，一眼就找得到自己
+  const mark = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+    g.lineJoin = 'round'; g.beginPath(); g.moveTo(20, 26); g.lineTo(76, 26); g.lineTo(48, 74); g.closePath();
+    g.lineWidth = 32; g.strokeStyle = '#22304f'; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 10; g.strokeStyle = g.fillStyle = '#ffc61f'; g.stroke(); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 5; scene.add(m); return m;
+  })();
 
   // 变僵尸时的绿圈
   const rings = [0, 1, 2, 3].map(() => {
@@ -137,29 +161,30 @@
     for (const [x, r] of [[42, -0.2], [86, 0.2]]) { g.save(); g.translate(x, 66); g.rotate(r); g.strokeText('!', 0, 0); g.fillText('!', 0, 0); g.restore(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  for (const v of view) { v.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: bang, transparent: true, depthWrite: false })); v.bang.visible = false; scene.add(v.bang); }
+  const bangM = many(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: bang, transparent: true, depthWrite: false }), MANY); bangM.renderOrder = 5;
 
   // ---------- 小粒子 ----------
-  const N = 520, dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), N), P = [];
+  const N = 800, dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), N), P = [];
   dots.frustumCulled = false; scene.add(dots);
-  for (let i = 0; i < N; i++) { P.push({ life: 0 }); dots.setColorAt(i, new THREE.Color('#fff')); }
+  for (let i = 0; i < N; i++) { P.push({ life: 0, c: new THREE.Color() }); dots.setColorAt(i, P[i].c); }
   let pi = 0; const mat4 = new THREE.Matrix4(), col = new THREE.Color();
   function puff(x, y, z, color, n, o = {}) {
+    if (!inView(x, y, z, 2.5)) return;
     for (let i = 0; i < n; i++) {
       const p = P[pi], a = Math.random() * 6.283, s = (o.speed || 2) * (0.4 + Math.random() * 0.6);
       Object.assign(p, { x: x + (Math.random() - 0.5) * (o.spread || 0.3), y: y + (Math.random() - 0.5) * (o.spread || 0.3), z: z + (Math.random() - 0.5) * (o.spread || 0.3), vx: Math.sin(a) * s, vy: (o.up || 1) * (0.5 + Math.random()), vz: Math.cos(a) * s, g: o.g === undefined ? 4 : o.g, life: 1, k: 1 / (o.life || 0.7), size: (o.size || 0.1) * (0.6 + Math.random() * 0.8) });
-      dots.setColorAt(pi, col.set(Array.isArray(color) ? color[i % color.length] : color)); pi = (pi + 1) % N;
+      p.c.set(Array.isArray(color) ? color[i % color.length] : color); pi = (pi + 1) % N;
     }
-    dots.instanceColor.needsUpdate = true;
   }
   function drawDots(dt) {
-    for (let i = 0; i < N; i++) {
-      const p = P[i];
-      if (p.life > 0) { p.life -= dt * p.k; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += p.vz * dt; }
-      const s = p.life > 0 ? p.size * Math.min(1, p.life * 2) : 0;
-      dots.setMatrixAt(i, mat4.makeScale(s, s, s).setPosition(p.x || 0, p.y || 0, p.z || 0));
+    let n = 0;
+    for (const p of P) {
+      if (p.life <= 0) continue;
+      p.life -= dt * p.k; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += p.vz * dt;
+      const s = p.size * Math.max(0, Math.min(1, p.life * 2));
+      dots.setColorAt(n, p.c); dots.setMatrixAt(n++, mat4.makeScale(s, s, s).setPosition(p.x, p.y, p.z));
     }
-    dots.instanceMatrix.needsUpdate = true;
+    dots.count = n; dots.instanceMatrix.needsUpdate = dots.instanceColor.needsUpdate = true;
   }
 
   // ---------- 声音（全部现场合成，没有音频文件） ----------
@@ -224,7 +249,7 @@
   function pick(i, sound) {
     gun = i; const id = Sim.GUNS[i].id;
     gunBs.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
-    $('shoot').style.setProperty('--g', GUN[id][1]); $('shootIcon').setAttribute('href', '#i-' + id); hero.kid.gem.material.color.set(GUN[id][0]);
+    $('shoot').style.setProperty('--g', GUN[id][1]); $('shootIcon').setAttribute('href', '#i-' + id); M.gem.set(GUN[id][0]);
     if (sound) SFX.pick();
   }
   gunBs.forEach((b, i) => { b.style.setProperty('--g', GUN[Sim.GUNS[i].id][1]); b.addEventListener('pointerdown', e => { e.preventDefault(); touchMode(e.pointerType !== 'mouse'); pick(i, true); }); });
@@ -244,7 +269,7 @@
   const pad = $('pad'), knob = $('knob'), stick = $('stick'), flyB = $('fly');
   function touchMode(on) {
     if (document.body.classList.contains('touch') === on) return;
-    document.body.classList.toggle('touch', on);
+    document.body.classList.toggle('touch', on); measure();
     pad.querySelectorAll('i').forEach((k, i) => { k.textContent = '▲◀▼▶'[i]; });
   }
   let cx = 0, cy = 0, R = 1;
@@ -329,6 +354,70 @@
     shown = { sec, z: game.zombies, s: game.saved, k: game.kills, e, t };
   }
 
+  // ---------- 小地图 ----------
+  // 圆脸 = 小朋友，绿脸 = 僵尸，蓝点 = 帮手，大箭头 = 你。一秒画 10 次就够了
+  const mini = $('mini'), mg = mini.getContext('2d'), guide = $('guide'), guideA = guide.querySelector('svg'), guideF = guide.querySelector('img');
+  let miniT = 0, lost = 0, goal = null, back = null, face = {}, mr = 5;
+  function sizeMini() {
+    const q = Math.min(devicePixelRatio || 1, 2); mini.width = Math.round(mini.clientWidth * q); mini.height = Math.round(mini.clientHeight * q); back = null;
+  }
+  const sheet = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
+  const PAD = 1.5, mx = x => (THREE.MathUtils.clamp(x, Sim.FIELD.x0, Sim.FIELD.x1) - Sim.FIELD.x0 + PAD) / (Sim.FIELD.x1 - Sim.FIELD.x0 + PAD * 2) * mini.width;
+  const mz = z => (THREE.MathUtils.clamp(z, Sim.FIELD.z0, Sim.FIELD.z1) - Sim.FIELD.z0 + PAD) / (Sim.FIELD.z1 - Sim.FIELD.z0 + PAD * 2) * mini.height;
+  // 底图（障碍物淡淡的）和小脸先画好，之后直接贴
+  function miniArt() {
+    const { width: w, height: h } = mini, k = mx(1) - mx(0), dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    mr = Math.max(w * 0.031, 4.4 * w / mini.clientWidth);
+    back = sheet(w, h, g => {
+      g.fillStyle = '#ffffff24';
+      for (const o of Sim.MAPS[map].OBST) { g.beginPath(); if (o.w) g.rect(mx(o.x - o.w / 2), mz(o.z - o.d / 2), o.w * k, o.d * k); else g.arc(mx(o.x), mz(o.z), Math.max(1, o.r * k), 0, 7); g.fill(); }
+    });
+    const s = Math.ceil(mr * 2.6), c = s / 2, head = (skin, top, eye, line) => sheet(s, s, g => {
+      dot(g, c, c, mr * 1.2, line); dot(g, c, c, mr, top);
+      g.save(); g.beginPath(); g.arc(c, c, mr, 0, 7); g.clip(); dot(g, c, c + mr * 0.55, mr * 1.05, skin); g.restore();
+      for (const q of [-1, 1]) dot(g, c + q * mr * 0.38, c + mr * 0.22, mr * (line === '#fff' ? 0.17 : 0.25), eye);
+    });
+    face = { kid: head('#ffd9b8', '#7a4426', '#3a2018', '#fff'), zombie: head('#8df03c', '#55b524', '#173300', '#0d2405') };
+  }
+  function drawMini() {
+    if (!mini.width) return;
+    if (!back) miniArt();
+    const p = game.player, put = (c, f, r) => mg.drawImage(f, mx(c.x) - r, mz(c.z) - r, r * 2, r * 2), R = face.kid.width / 2;
+    mg.clearRect(0, 0, mini.width, mini.height); mg.drawImage(back, 0, 0);
+    mg.fillStyle = '#5cc8ff'; mg.beginPath();
+    for (const c of game.team) { const x = mx(c.x), y = mz(c.z); mg.moveTo(x + mr * 0.45, y); mg.arc(x, y, mr * 0.45, 0, 7); }
+    mg.fill();
+    for (const c of game.chars) if ((c.kind === 'kid' && !c.team) || c.kind === 'turning') put(c, face.kid, R * 0.92);
+    for (const c of game.chars) if (c.kind === 'zombie') put(c, face.zombie, R * 1.25);
+    mg.save(); mg.translate(mx(p.x), mz(p.z)); mg.rotate(Math.PI - p.face); mg.scale(mr, mr);
+    mg.beginPath(); mg.moveTo(0, -2); mg.lineTo(1.45, 1.45); mg.lineTo(0, 0.75); mg.lineTo(-1.45, 1.45); mg.closePath();
+    mg.lineJoin = 'round'; mg.lineWidth = 0.95; mg.strokeStyle = '#fff'; mg.stroke(); mg.fillStyle = '#1f7bff'; mg.fill(); mg.restore();
+  }
+  // 小地图，加上“去哪儿找人”的箭头：镜头里好几秒一个人都没有，就指向最近的僵尸或小朋友
+  function radar(dt) {
+    if (state === 'menu') { guide.className = ''; return; }
+    const p = game.player;
+    miniT -= dt;
+    if (miniT <= 0) {
+      miniT = 0.1; drawMini();
+      let d = 1e9, any = false; goal = null;
+      if (state === 'play') for (const c of game.chars) {
+        if (c.kind !== 'zombie' && (c.kind !== 'kid' || c.team)) continue;
+        if (inView(c.x, c.y + 1, c.z, 0.5)) any = true;
+        const e = Math.hypot(c.x - p.x, c.z - p.z); if (e < d) { d = e; goal = c; }
+      }
+      lost = goal && !any ? lost + 0.1 : 0;
+      const on = lost > 2.5; if (on) { const f = pics[goal.kind === 'zombie' ? 'zface' : 'kid']; if (guideF.src !== f) guideF.src = f; }
+      guide.className = on ? 'on' : '';
+    }
+    if (lost <= 2.5 || !goal) return;
+    want.set(p.x, p.y + 1, p.z).project(cam);
+    const a = Math.atan2((goal.z - p.z) * 0.6, goal.x - p.x), r = Math.min(innerWidth, innerHeight) * (0.25 + Math.sin(clockT * 5) * 0.008);
+    guide.style.transform = `translate(${(want.x + 1) / 2 * innerWidth + Math.cos(a) * r}px,${(1 - want.y) / 2 * innerHeight + Math.sin(a) * r}px)`;
+    guideA.style.transform = `rotate(${a}rad)`;
+  }
+  addEventListener('resize', resize); resize();
+
   // ---------- 流程 ----------
   let game, countT = 0, countN = 0, endT = 0, demo = 0;
   function newGame() {
@@ -340,7 +429,7 @@
     audioOn(); release(); newGame(); hud(); palTip = false;
     document.body.className = document.body.className.replace(/\b(menu|help)\b/g, '').trim();
     $('end').hidden = $('paused').hidden = true;
-    state = 'count'; countT = 0; countN = 4; snap = true;
+    state = 'count'; countT = 0; countN = 4; snap = true; lost = miniT = 0;
     if (document.activeElement) document.activeElement.blur();
   }
   function pause() { if (state !== 'play') return; state = 'pause'; release(); $('paused').hidden = false; }
@@ -353,7 +442,7 @@
   }
   function setMap(id) {
     if (id === map) return;
-    map = id; save('zt-map', id); loadWorld(); warm(); texts(); newGame(); demo = 0; snap = true;
+    map = id; back = null; save('zt-map', id); loadWorld(); warm(); texts(); newGame(); demo = 0; snap = true;
     if (windF) windF.frequency.value = map === 'sea' ? 260 : 700;
   }
   // 平板搭新场景要一会儿：先把“正在去海底…”画出来，再动手，不然像没点到
@@ -385,8 +474,9 @@
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('view').addEventListener(n, e => { if (e.pointerId === touch.shoot) touch.shoot = null; });
 
   function handle(ev) {
-    const quiet = state === 'menu', c = ev.c;
-    if (!quiet && SFX[ev.type]) SFX[ev.type](ev);
+    const quiet = state === 'menu', c = ev.c, me = game.player;
+    const far = c && !inView(c.x, c.y + 1, c.z) && Math.hypot(c.x - me.x, c.z - me.z) > 14;   // 远处的僵尸抓人，不吵你
+    if (!quiet && !far && SFX[ev.type]) SFX[ev.type](ev);
     if (ev.type === 'tag') puff(c.x, 1, c.z, ['#9dff4a', '#5fd62e', '#d8ff8a'], 18, { speed: 2.4, up: 2, size: 0.11 });
     if (ev.type === 'turned') puff(c.x, 1, c.z, ['#7bdc3a', '#4d9c2c'], 14, { speed: 3, up: 1.5, size: 0.14 });
     if (ev.type === 'takeoff') puff(c.x, 0.1, c.z, '#ffffff', 10, { speed: 2.6, up: 0.6, g: 0, size: 0.13, life: 0.45 });
@@ -394,7 +484,10 @@
     if (ev.type === 'perch') puff(c.x, c.y + 0.1, c.z, ['#ffe45a', '#ffffff'], 10, { speed: 2.4, up: 1, g: 2, size: 0.1, life: 0.5 });
     if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
     if (ev.type === 'join') puff(c.x, 1.3, c.z, ['#6fd0ff', '#ffe45a', '#ffffff'], 16, { speed: 2.2, up: 2.6, size: 0.11, life: 0.7 });
-    if (ev.type === 'bolt') arcs.push({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
+    if (ev.type === 'bolt' && ev.pts.some(q => inView(...q))) {   // 你自己的闪电粗一点、排在最前面；帮手的细一点
+      if (Math.hypot(ev.pts[0][0] - me.x, ev.pts[0][2] - me.z) < 1) arcs.unshift({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
+      else arcs.push({ pts: ev.pts, life: 0.28, next: 0.1, amp: 0.45, w: 0.07 });
+    }
     if (ev.type === 'hit' && ev.how === 'ice') puff(c.x, 1.2, c.z, ['#ffffff', '#bdeaff', '#7fdcff'], 12, { speed: 2.4, up: 1.6, size: 0.11 });
     if (ev.type === 'thaw') puff(c.x, 0.6, c.z, ['#7fdcff', '#d6f6ff'], 10, { speed: 1.6, up: 1, size: 0.1 });
     if (ev.type === 'pop') {
@@ -415,18 +508,24 @@
   const look = new THREE.Vector3(), want = new THREE.Vector3(), eye = new THREE.Vector3();
   let snap = true, clockT = 0;
   function drawChars(dt) {
-    let ri = 0, ices = 0, flames = 0, helms = 0;
+    let ri = 0, ices = 0, flames = 0, helms = 0, bangs = 0, pals = 0;
+    shades = 0;
+    const crowd = game.team.length > 14, pz = game.player.z;
+    const trail = Math.min(7, 130 / (game.team.length + 1));   // 帮手越多，每人身后的小点越少
     for (const r of rings) r.visible = false;
     for (const c of game.chars) {
       const isP = c.kind === 'player', v = isP ? hero : view[c.look], undead = c.kind === 'zombie' || c.kind === 'gone' || (c.kind === 'turning' && c.turn < 0.55);
       const r = undead ? v.zombie : v.kid, other = undead ? v.kid : v.zombie;
       if (other) other.root.visible = false;
-      r.root.visible = c.kind !== 'gone' || c.die > 0;
-      if (!r.root.visible) { v.bang.visible = false; continue; }
+      c.air = (c.air || 0) + ((c.ground ? 0 : 1) - (c.air || 0)) * (1 - Math.exp(-9 * dt));
+      const here = c.kind !== 'gone' || c.die > 0, seen = here && inView(c.x, c.y + 1.1, c.z);
+      r.root.visible = seen;
+      if (!seen && !(here && inView(c.x - c.y * 0.53 - 0.6, 0.3, c.z - c.y * 0.47 - 0.6))) continue;   // 人和影子都在镜头外面
       const fx = undead ? c.fx : null, sp = fx === 'ice' ? 0 : Math.hypot(c.vx, c.vz);
       if (undead) M.tint(r, fx); else if (!isP) r.gear(c.team);
+      // 离镜头远的、挤在你身后的帮手用省一点的模型；留一点余量，免得来回换
+      if (!isP) { const k = c.rough ? 1 : 0; c.rough = cam.position.distanceTo(r.root.position.set(c.x, c.y, c.z)) > 31 - k || (crowd && c.team && c.z < pz - 1.5 + k * 0.5); r.far(c.rough); }
       if (fx !== 'ice') c.phase += dt * (undead ? 2.2 + sp * 2.1 : 2 + sp * 2.7) * (sp > 0.15 || undead ? 1 : 0);
-      c.air = (c.air || 0) + ((c.ground ? 0 : 1) - (c.air || 0)) * (1 - Math.exp(-9 * dt));
       r.root.position.set(c.x, c.y, c.z); r.root.rotation.y = c.face;
       if (fx !== 'ice') M.pose(r, undead ? 'zombie' : 'kid', clockT + (c.look + 2) * 1.7, dt, { phase: c.phase, speed: sp, air: undead ? 0 : c.air, reach: c.reach || fx === 'fire' || fx === 'bolt', scared: c.alarm > 0.3, wave: (isP && state === 'count') || ((isP || c.team) && state === 'end'), aim: c.aim > 0, aimY: c.aimY });
       let s = 1;
@@ -455,27 +554,32 @@
       }
       if (c.kind === 'gone') { s = c.die / 0.4; r.root.rotation.y += (0.4 - c.die) * 22; r.root.position.y = (0.4 - c.die) * 2; }
       r.root.scale.setScalar(s * (undead ? 1.05 : 1));
-      if (!undead && map === 'sea') { r.head.updateWorldMatrix(true, false); helmM.setMatrixAt(helms++, m4.multiplyMatrices(r.head.matrixWorld, helmAt)); }
+      r.root.updateMatrixWorld(true); shades = r.shade(shadeM, shades);
+      if (!seen) continue;
+      if (!undead && map === 'sea') { helmM.setMatrixAt(helms++, m4.multiplyMatrices(r.head.matrixWorld, helmAt)); }
       if (isP) {
         // 光圈画在脚下能站的地方；下面是房顶、云朵这类停靠点时变成金色
         const h = Sim.supportAt(c.x, c.z, c.y); spot.visible = h !== null;
         if (h !== null) { spot.position.set(c.x, h + 0.06, c.z); spot.material.color.set(h > 0.1 ? '#ffd22e' : '#4cc4ff'); spot.scale.setScalar(1 + Math.min(0.5, (c.y - h) * 0.05)); }
+        const big = Math.min(1, game.team.length / 5 - 0.6); mark.visible = big > 0 && state !== 'menu';
+        if (mark.visible) { mark.position.set(c.x, c.y + 2.85 + Math.sin(clockT * 4) * 0.1, c.z); mark.scale.setScalar(0.95 * big); }
         if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, ['#bff0ff', '#6fd0ff', '#ffffff'], 1, map === 'sea' ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
       } else {
-        if (c.team && !c.ground && Math.random() < dt * 7) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
-        const b = v.bang; b.visible = c.kind === 'kid' && c.alarm > 0.25;
-        if (b.visible) { b.position.set(c.x, 2.75 + Math.sin(clockT * 9 + c.look) * 0.08, c.z); b.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); }
+        if (c.team && !c.ground && Math.random() < dt * trail) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
+        if (c.kind === 'kid' && c.alarm > 0.25) {
+          aimAt.position.set(c.x, 2.75 + Math.sin(clockT * 9 + c.look) * 0.08, c.z); aimAt.quaternion.copy(cam.quaternion); aimAt.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); aimAt.updateMatrix(); bangM.setMatrixAt(bangs++, aimAt.matrix);
+        }
       }
     }
-    for (let i = 0; i < SHOTS; i++) {
-      const s = game.shots[i];
-      if (s) { aimAt.position.set(s.x, s.y, s.z); aimAt.lookAt(s.x + s.dx, s.y + s.dy, s.z + s.dz); const id = s.g.id;
-        if (id === 'fire') aimAt.scale.set(0.24, 0.24, 0.34); else if (id === 'ice') aimAt.scale.set(0.17, 0.17, 0.4); else aimAt.scale.set(0.13, 0.13, 0.42);
-        bolts.setColorAt(i, col.set(GUN[id][0]));
-        if (id !== 'star' && Math.random() < dt * 60) puff(s.x, s.y, s.z, id === 'fire' ? ['#ffb12e', '#ff5a1f', '#ffe45a'] : ['#ffffff', '#bdeaff'], 1, { speed: 0.4, up: 0.4, g: 0, size: id === 'fire' ? 0.17 : 0.1, life: 0.35, spread: 0.2 });
-      } else aimAt.scale.setScalar(0);
-      aimAt.updateMatrix(); bolts.setMatrixAt(i, aimAt.matrix);
+    let n = 0; const sparks = Math.min(60, 700 / (game.shots.length + 1));
+    for (const s of game.shots) {
+      if (n >= SHOTS || !inView(s.x, s.y, s.z, 0.6)) continue;
+      const id = s.g.id; aimAt.position.set(s.x, s.y, s.z); aimAt.lookAt(s.x + s.dx, s.y + s.dy, s.z + s.dz);
+      if (id === 'fire') aimAt.scale.set(0.24, 0.24, 0.34); else if (id === 'ice') aimAt.scale.set(0.17, 0.17, 0.4); else aimAt.scale.set(0.13, 0.13, 0.42);
+      bolts.setColorAt(n, col.set(GUN[id][0])); aimAt.updateMatrix(); bolts.setMatrixAt(n++, aimAt.matrix);
+      if (id !== 'star' && Math.random() < dt * sparks) puff(s.x, s.y, s.z, id === 'fire' ? ['#ffb12e', '#ff5a1f', '#ffe45a'] : ['#ffffff', '#bdeaff'], 1, { speed: 0.4, up: 0.4, g: 0, size: id === 'fire' ? 0.17 : 0.1, life: 0.35, spread: 0.2 });
     }
+    bolts.count = n; bangM.count = bangs; bangM.instanceMatrix.needsUpdate = shadeM.instanceMatrix.needsUpdate = true;
     bolts.instanceMatrix.needsUpdate = bolts.instanceColor.needsUpdate = true;
     helmM.count = helms; helmM.instanceMatrix.needsUpdate = true;
     iceM.count = ices; flameM.count = flames; iceM.instanceMatrix.needsUpdate = flameM.instanceMatrix.needsUpdate = true;
@@ -486,23 +590,27 @@
   }
   function drawCam(dt) {
     const p = game.player, a = cam.aspect, far = a > 1.25 ? 1 : Math.min(1.75, 1.25 / a), menu = state === 'menu';
-    const lim = Math.max(5, 23.5 - 12.4 * Math.min(1, a / 1.77) * far);
-    const up = Math.min(1, p.y / 4);   // 飞高了，镜头跟着升高，也能看到操场外面
-    want.set(THREE.MathUtils.clamp(p.x, -lim - up * 9, lim + up * 9), 0.6 + p.y * 0.85, THREE.MathUtils.clamp(p.z, -6.5 - up * 12, 7) - 2.6 + (menu ? 2.5 : 0));
+    const { FIELD: F, SKY: K } = Sim, up = Math.min(1, p.y / 4);   // 飞高了，镜头能多往外走一点，也能看到操场外面
+    // half：画面中间那一行，左右各能看到多宽。看到 SKY 的边就停，但你不能被左边的方向盘、右边的枪按钮盖住
+    const half = 7.93 * a * far, lim = k => Math.max(0, K.x1 - half, F.x1 - half * k);
+    want.set(THREE.MathUtils.clamp(p.x, -lim(0.4) - up * 8, lim(east) + up * 8), 0.6 + p.y * 0.85, THREE.MathUtils.clamp(p.z, F.z0 + 4.5 + (K.z0 - F.z0 + 0.4) * up, F.z1 - 2.4) - 2.6 + (menu ? 2.5 : 0));
     if (snap) look.copy(want); else look.lerp(want, 1 - Math.exp(-4.5 * dt));
     snap = false;
     eye.set(0, 11, 21.8).multiplyScalar((menu ? 1.02 : 1) * far);
     cam.position.copy(look).add(eye);
     scene.fog.near = world.fog[1] + 24 * (far - 1); scene.fog.far = world.fog[2] + 24 * (far - 1);   // 竖屏镜头拉得远，雾也跟着往后退
     if (menu && !calm) cam.position.x += Math.sin(clockT * 0.25) * 2.5;
-    cam.lookAt(look);
+    const end = world.sky === world.fog[0] ? scene.fog.far : 130;   // 雾和天一个颜色时，雾后面的东西反正看不见，不画
+    if (cam.far !== end) { cam.far = end; cam.updateProjectionMatrix(); }
+    cam.lookAt(look); cam.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // 阴影只算镜头附近，跟着镜头走；按格子移动，影子边缘不会抖
     const q = 42 / 2048 * 8;
     sun.target.position.set(Math.round(look.x / q) * q, 0, Math.round((look.z - 1) / q) * q);
     sun.position.copy(sun.target.position).add(sunOff);
   }
 
-  let last = performance.now(), slow = 0, frames = 0;
+  let last = performance.now(), slow = 0, frames = 0, lazy = false;
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000; last = now;
@@ -529,21 +637,26 @@
       const pl = game.player; if (!pl.ground) { const h = Sim.supportAt(pl.x, pl.z, pl.y) || 0; pl.y = Math.max(h, pl.y - dt * 5); pl.ground = pl.y === h; }
       if (before < 1.3 && endT >= 1.3) finish();
     }
+    drawCam(dt);
     for (const ev of game.events.splice(0)) handle(ev);
     if (wind) wind.gain.setTargetAtTime(!muted && state === 'play' && !game.player.ground ? 0.05 : 0, ac.currentTime, 0.12);
     if (world.tick) world.tick(clockT);
-    drawChars(dt); drawDots(dt); drawCam(dt);
-    renderer.render(scene, cam);
-    // 平板太慢就自动降一点清晰度，保证流畅
-    if (raw < 0.25) { slow += raw; if (++frames === 90) { if (slow / 90 > 0.024 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); resize(); } slow = frames = 0; } }
+    drawChars(dt); drawDots(dt); radar(dt);
+    renderer.shadowMap.needsUpdate = !lazy || frames % 2 === 0;
+    renderer.info.reset(); renderer.render(scene, cam);
+    // 平板太慢：先让影子隔一帧画一次，还慢就降一点清晰度，保证流畅
+    if (raw < 0.25) { slow += raw; if (++frames === 90) { if (slow / 90 > 0.024 && !lazy) lazy = true; else if (slow / 90 > 0.024 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); resize(); } slow = frames = 0; } }
   }
   // 开始前把所有东西（云、枪、僵尸……）先画一遍，免得玩到一半第一次出现时卡一下
   function warm() {
-    const all = [], old = [iceM, flameM, glowM, coreM, helmM].map(m => [m, m.count]);
-    for (const [m] of old) m.count = 1; scene.traverseVisible(o => { if (Object.values(built).some(w => w !== world && w.root === o)) return; all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    cam.position.set(0, 14, 24); cam.lookAt(0, 0, 0); renderer.render(scene, cam);
+    const all = [], packs = [iceM, flameM, glowM, coreM, helmM, bangM, dots, bolts], old = packs.map(m => m.count);
+    ['ice', 'fire', 'bolt'].forEach((fx, i) => M.tint(view[i].zombie, fx));
+    for (const m of packs) m.count = 1; shades = 1;
+    for (const top of scene.children) if (!Object.values(built).some(w => w !== world && w.root === top)) top.traverse(o => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    cam.position.set(0, 14, 24); cam.lookAt(0, 0, 0); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
     for (const [o, v, f] of all) { o.visible = v; o.frustumCulled = f; }
-    for (const [m, n] of old) m.count = n;
+    for (let i = 0; i < 3; i++) M.tint(view[i].zombie, null);
+    packs.forEach((m, i) => { m.count = old[i]; });
   }
   newGame(); hud(); warm();
   window.zombieTag = { get game() { return game; }, get state() { return state; }, get map() { return map; }, get world() { return world; }, info: renderer.info };

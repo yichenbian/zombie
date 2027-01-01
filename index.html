@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=20270101d">
+<link rel="stylesheet" href="style.css?v=673d3ab8">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
@@ -35,8 +35,10 @@
     <div class="hearts"><svg class="h"><use href="#i-heart"/></svg><span data-t="saved"></span><b id="sn">0</b><svg class="k"><use href="#i-aim"/></svg><span data-t="popped"></span><b id="kn">0</b></div>
     <div class="name"><span data-t="you"></span> <b data-t="flyTag"></b><span id="tm" hidden><span data-t="pals"></span> <b id="tmn">0</b></span></div>
   </div>
-  <div id="clock"><svg><use href="#i-watch"/></svg><span id="time">02:30</span></div>
+  <div id="clock"><svg><use href="#i-watch"/></svg><span id="time">03:00</span></div>
   <div id="count"><img id="zface" alt=""><span data-t="zombies"></span><b id="zn">1</b></div>
+  <canvas id="mini" aria-hidden="true"></canvas>
+  <div id="guide" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M84 32 99 50 84 68Z" fill="#ffcf33" stroke="#22304f" stroke-width="3" stroke-linejoin="round"/></svg><img alt=""></div>
   <div id="tools">
     <button id="bHelp" data-l="help">?</button>
     <button id="bSound" data-l="sound"><svg><use href="#i-sound"/></svg></button>
@@ -84,14 +86,14 @@
 <div id="moving" role="status" hidden></div>
 <div id="fail" hidden></div>
 
-<!-- 每次改了 js 或 css，把下面和 style.css 的 v= 都换成新的，不然平板会拿旧文件配新网页 -->
-<script src="vendor/three.min.js?v=20270101d"></script>
-<script src="js/map-school.js?v=20270101d"></script>
-<script src="js/map-sea.js?v=20270101d"></script>
-<script src="js/sim.js?v=20270101d"></script>
-<script src="js/models.js?v=20270101d"></script>
-<script src="js/world.js?v=20270101d"></script>
-<script src="js/sea.js?v=20270101d"></script>
-<script src="js/main.js?v=20270101d"></script>
+<!-- 每次改了 js 或 css，运行一次 npm run stamp，它会把所有 v= 换成新的。不换的话，平板会拿旧文件配新网页 -->
+<script src="vendor/three.min.js?v=673d3ab8"></script>
+<script src="js/map-school.js?v=673d3ab8"></script>
+<script src="js/map-sea.js?v=673d3ab8"></script>
+<script src="js/sim.js?v=673d3ab8"></script>
+<script src="js/models.js?v=673d3ab8"></script>
+<script src="js/world.js?v=673d3ab8"></script>
+<script src="js/sea.js?v=673d3ab8"></script>
+<script src="js/main.js?v=673d3ab8"></script>
 </body>
 </html>

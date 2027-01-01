@@ -1,0 +1,14 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; rootObject = P0; objects = {
+F1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tap.swift; sourceTree = "<group>"; };
+F2 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Tap.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+B1 = {isa = PBXBuildFile; fileRef = F1; };
+G0 = {isa = PBXGroup; children = (F1, F2); sourceTree = "<group>"; };
+S1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B1); runOnlyForDeploymentPostprocessing = 0; };
+C1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; ONLY_ACTIVE_ARCH = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; }; };
+C2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Tap; PRODUCT_BUNDLE_IDENTIFIER = local.zombietag.uitest; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; }; };
+L1 = {isa = XCConfigurationList; buildConfigurations = (C1); defaultConfigurationName = Debug; };
+L2 = {isa = XCConfigurationList; buildConfigurations = (C2); defaultConfigurationName = Debug; };
+T1 = {isa = PBXNativeTarget; name = Tap; productName = Tap; productReference = F2; productType = "com.apple.product-type.bundle.ui-testing"; buildConfigurationList = L2; buildPhases = (S1); buildRules = (); dependencies = (); };
+P0 = {isa = PBXProject; buildConfigurationList = L1; compatibilityVersion = "Xcode 14.0"; mainGroup = G0; targets = (T1); };
+}; }

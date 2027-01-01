@@ -19,9 +19,9 @@ button:focus-visible{outline:4px solid #ffd54a;outline-offset:3px}
 #me{left:calc(var(--u)*1.6 + var(--l));top:calc(var(--u)*1.4 + var(--t));padding-left:calc(var(--u)*7.6)}
 #avatar{position:absolute;left:0;top:0;width:calc(var(--u)*9.2);height:calc(var(--u)*9.2);border-radius:50%;background:#6fc3f7;border:calc(var(--u)*.35) solid #fff;box-shadow:0 0 0 calc(var(--u)*.3) #2d63b8,0 4px 10px #0004;z-index:1}
 .hearts,.name,#clock,#count{background:var(--navy);border:3px solid #ffffffd9;color:#fff;box-shadow:0 4px 12px #1a22403d}
-.hearts{display:flex;gap:calc(var(--u)*.7);padding:calc(var(--u)*.7) calc(var(--u)*1.6) calc(var(--u)*.7) calc(var(--u)*2.6);border-radius:0 99px 99px 0;margin-top:calc(var(--u)*.6)}
+.hearts{display:flex;gap:calc(var(--u)*.55);padding:calc(var(--u)*.7) calc(var(--u)*1.2) calc(var(--u)*.7) calc(var(--u)*2.4);border-radius:0 99px 99px 0;margin-top:calc(var(--u)*.6)}
 .hearts{align-items:center;color:#fff;font-size:calc(var(--u)*2.1);line-height:1.65}
-.hearts svg{width:calc(var(--u)*2.9);height:calc(var(--u)*2.7);color:var(--red)}.hearts .k{color:#ffcf33;margin-left:calc(var(--u)*.8)}
+.hearts svg{width:calc(var(--u)*2.9);height:calc(var(--u)*2.7);color:var(--red)}.hearts .k{color:#ffcf33;margin-left:calc(var(--u)*.3)}
 .hearts b{font-size:1.3em;font-weight:800;line-height:1;min-width:.7em}
 .name{display:inline-block;padding:0 calc(var(--u)*1.8) 0 calc(var(--u)*2.6);border-radius:0 0 99px 0;margin-top:-3px;font-size:calc(var(--u)*1.75);line-height:1.75}
 .name b{color:#8ed8ff;font-weight:inherit}
@@ -33,6 +33,10 @@ button:focus-visible{outline:4px solid #ffd54a;outline-offset:3px}
 #zface{width:calc(var(--u)*5);height:calc(var(--u)*5)}
 #count b{color:var(--green);font-size:1.45em;font-weight:800;line-height:1}
 #count b.pop{animation:pop .45s}
+#mini{position:absolute;left:calc(var(--u)*1.6 + var(--l));top:calc(var(--u)*12.2 + var(--t));width:calc(var(--u)*19);height:calc(var(--u)*11);border-radius:calc(var(--u)*1.6);background:#26324eb8;border:3px solid #ffffffd9;box-shadow:0 4px 12px #1a22403d;z-index:1}
+#guide{position:absolute;left:0;top:0;opacity:0;transition:opacity .4s}#guide.on{opacity:1}
+#guide>*{position:absolute}#guide svg{width:calc(var(--u)*9);height:calc(var(--u)*9);left:calc(var(--u)*-4.5);top:calc(var(--u)*-4.5)}
+#guide img{width:calc(var(--u)*5.4);height:calc(var(--u)*5.4);left:calc(var(--u)*-2.7);top:calc(var(--u)*-2.7);border-radius:50%;background:#e9f3ff;border:3px solid #ffcf33;box-shadow:0 3px 10px #1a224055}
 @keyframes pop{40%{transform:scale(1.7)}}
 #tools{right:calc(var(--u)*1.6 + var(--r));top:calc(var(--u)*8.3 + var(--t));display:flex;gap:10px}
 #tools button{width:44px;height:44px;border-radius:50%;background:#fffffff0;color:var(--blue);font-weight:800;font-size:24px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 8px #1a224040;padding:0}
@@ -49,8 +53,16 @@ button:focus-visible{outline:4px solid #ffd54a;outline-offset:3px}
 #how .rule.two{flex-direction:column;gap:0;text-align:center}
 .nohow #how{display:none}
 @media(max-width:900px),(max-height:760px){#how{display:none}.help #how{display:block;z-index:3}}
+@media(max-width:700px){#how{width:210px}}
+@media(max-height:560px){#how{width:min(440px,50vw)}#how .rules{display:grid;grid-template-columns:1fr 1fr}#how .rule+.rule{border:0}}
 
-@media(max-aspect-ratio:1/1){#clock{left:calc(var(--u)*1.6 + var(--l));transform:none;top:calc(var(--u)*12.6 + var(--t));font-size:calc(var(--u)*3.2)}#clock svg{width:calc(var(--u)*3.2);height:calc(var(--u)*3.5)}}
+@media(max-aspect-ratio:17/10){#clock{left:53%}}
+/* 英文字长：说明牌宽一点、字小一点；不够宽的屏幕上只留图标和数字。窄的手机上，中文也这样 */
+:lang(en) #how .rule{font-size:13px;line-height:1.22;padding:4px 10px}:lang(en) #how .rule img{width:42px;height:42px}
+@media(min-width:901px) and (min-height:761px){:lang(en) #how{width:min(230px,24vw)}}
+@media(max-aspect-ratio:17/10),(max-height:560px){:lang(en) .hearts span,:lang(en) .name:has(#tm:not([hidden]))>[data-t=you]{display:none}}
+@media(max-height:560px) and (max-width:800px){.hearts span{display:none}}
+@media(max-aspect-ratio:1/1){#clock{left:calc(var(--u)*1.6 + var(--l));transform:none;top:calc(var(--u)*12.6 + var(--t));font-size:calc(var(--u)*3.2)}#clock svg{width:calc(var(--u)*3.2);height:calc(var(--u)*3.5)}#mini{top:calc(var(--u)*18.6 + var(--t))}}
 
 #stick{position:absolute;left:0;bottom:0;width:46%;height:62%;touch-action:none}
 #pad{position:absolute;left:calc(var(--u)*2 + var(--l));bottom:calc(var(--u)*2 + var(--b));width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;background:#e9f3ff66;border:3px solid #ffffffa6;box-shadow:0 4px 14px #1a224030}
@@ -78,10 +90,11 @@ body:not(.touch) #guns{right:calc(var(--u)*21.5 + var(--r));grid-template-column
 .touch #fly small,.touch #shoot small,.touch #guns small{display:none}
 .els{display:none}.wide .els{display:flex;flex-direction:column;gap:4px}.wide .els svg{width:clamp(18px,3.4vmin,30px);height:clamp(18px,3.4vmin,30px)}
 
-#banner{position:absolute;left:50%;top:26%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(30px,7vmin,76px);line-height:1.1;text-align:center;width:92%;
+#banner{position:absolute;left:50%;top:26%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(30px,7vmin,76px);line-height:1.1;text-align:center;width:calc(100% - var(--u)*46);
   -webkit-text-stroke:.24em var(--ink);paint-order:stroke fill;transition:.18s}
 #banner.on{opacity:1;transform:translateX(-50%) scale(1)}
 #banner.num{font-size:26vmin;top:28%}
+@media(max-aspect-ratio:1/1){#banner{width:92%;top:max(34%,calc(var(--u)*31 + var(--t)))}}
 #banner.warn{-webkit-text-stroke-color:#2f6b12}
 
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(3vmin + var(--t)) 16px calc(4vmin + var(--b));text-align:center;z-index:5}
@@ -110,3 +123,6 @@ body:not(.menu) #start{display:none}
 #moving{position:absolute;inset:0;display:grid;place-items:center;background:#1d5f96e0;color:#fff;font-weight:800;font-size:clamp(30px,7vmin,64px);z-index:8}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#eef7ff;font-size:20px;z-index:9}
 @media(prefers-reduced-motion:reduce){#count b.pop{animation:none}#banner{transition:none}}
+/* 手机竖着拿：地方小，只留图标和数字；“打”放到“飞”的上面，不挡方向盘 */
+@media(max-width:480px) and (max-aspect-ratio:1/1){.hearts span,.name b[data-t],#count span{display:none}
+  #shoot{right:calc(var(--u)*4.6 + var(--r));bottom:calc(var(--u)*21 + var(--b))}#guns,body:not(.touch) #guns{right:calc(var(--u)*19 + var(--r));bottom:calc(var(--u)*20.6 + var(--b))}}

@@ -1,34 +1,41 @@
 // 游戏规则：谁追谁、谁变僵尸、怎么飞。这里不碰画面，方便单独调难度。
 (function (root) {
   const CFG = {
-    time: 150,            // 一局多少秒
+    time: 180,            // 一局多少秒
     kids: 28,             // 小朋友人数
     extra: 22,            // 场上最多再多几个外来的僵尸（含第一个）
-    playerSpeed: 5.2,
-    flySpeed: 7,
+    playerSpeed: 6,
+    flySpeed: 8.6,
     flyHeight: 18,        // 最高能飞多高
     reach: 1.3,           // 僵尸伸手能碰到多高
     safe: 4,              // 刚变回来的小朋友，几秒内不会又被抓
     shotRange: 17,
     zombieSlow: 1.75,     // 僵尸少的时候：慢慢走
-    zombieFast: 3.2,      // 僵尸很多以后
+    zombieFast: 2.8,      // 僵尸很多以后
     kidRun: 3.2,
-    kidTired: 1.0,
-    kidSee: 3.8,          // 僵尸多近小朋友才发现
-    kidBreath: 1.1,       // 一口气能跑多久（秒，另加随机）
-    fan: 0.8,             // 越小，僵尸越爱追玩家
-    horde: 12,            // 这么多僵尸时，提醒“僵尸大军”
+    kidTired: 1.3,
+    kidSee: 4,          // 僵尸多近小朋友才发现
+    kidBreath: 1.7,       // 一口气能跑多久（秒，另加随机）
+    fan: 0.45,            // 越小，僵尸越爱追玩家
+    full: 8,              // 抓到一个小朋友后，几秒内不抓别人（僵尸越多歇得越久）
+    most: 26,             // 僵尸有这么多时，先不抓小朋友，只来找你
+    horde: 14,            // 这么多僵尸时，提醒“僵尸大军”
     touch: 1.0,
-    palSpeed: 11,         // 帮手跟上你的最快速度
-    palRange: 10          // 帮手能打多远（比你近，留一些给你打）
+    palSpeed: 14,         // 帮手跟上你的最快速度
+    palRange: 10,         // 帮手能打多远（比你近，留一些给你打）
+    palGuns: 24           // 你开一枪，最多几个帮手跟着打（大家轮流）
   };
-  // 帮手围在你身边的位置：左、右、后面，一圈一圈往外站。正前面空着，镜头才看得到你
+  // 帮手围在你身边的位置，一圈一圈往外站，好位置排在前面。正前面空着，镜头才看得到你
+  // 位置比帮手多：有的在墙里、在操场外面，就换一个
   const RING = [];
-  for (const [r, n, half] of [[1.4, 5, 105], [2.5, 8, 118], [3.7, 12, 124]]) {
-    const q = [];
-    for (let i = 0; i < n; i++) { const a = (i / (n - 1) * 2 - 1) * half * Math.PI / 180; q.push([Math.sin(a) * r, -Math.cos(a) * r, Math.abs(a)]); }
-    RING.push(...q.sort((a, b) => b[2] - a[2]));
+  for (let i = 0; i < 11; i++) {
+    const r = 1.4 + i, n = Math.floor(Math.PI * 2 * r / 1.1);
+    for (let k = 0; k < n; k++) {
+      const a = (k + (i % 2) / 2) / n * Math.PI * 2, x = Math.sin(a) * r, z = -Math.cos(a) * r;
+      if (z < 0.2 || Math.abs(x) > 1.6) RING.push({ x, z, cost: r + Math.max(0, z) * 1.2 });
+    }
   }
+  RING.sort((a, b) => a.cost - b.cost);
   // 四种枪。gap 是两枪之间隔多久（秒）
   const GUNS = [
     { id: 'star', gap: 0.28 },                              // 普通：一枪就消失
@@ -43,20 +50,46 @@
   const MAPS = typeof module !== 'undefined' ? { school: require('./map-school.js'), sea: require('./map-sea.js') } : root.MapData;
 
   // 现在用哪张地图
-  let MAP, OBST, PERCH, SOLID;
-  function use(id) { MAP = MAPS[id]; ({ OBST, PERCH, SOLID } = MAP); }
+  let MAP, PERCH, BLOCK;
+  function use(id) {
+    MAP = MAPS[id]; PERCH = MAP.PERCH;
+    // 所有挡路的东西放在一起；hx、hz 是半宽，离得远的一下就能跳过
+    BLOCK = [...MAP.OBST, ...MAP.SOLID].map((o, i) => ({ x: o.x, z: o.z, w: o.w || 0, d: o.d || 0, r: o.w ? 0 : o.r, h: o.h, hx: o.w ? o.w / 2 : o.r, hz: o.w ? o.d / 2 : o.r, solid: i >= MAP.OBST.length }));
+  }
   use('school');
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const hyp = Math.hypot;
+  const hyp = (a, b) => Math.sqrt(a * a + b * b);   // 每帧要算几千次，比 Math.hypot 快很多
+  const near = (o, x, z, m) => Math.abs(x - o.x) < o.hx + m && Math.abs(z - o.z) < o.hz + m;
 
-  // 从障碍物表面指向 (x,z) 的向量和距离
+  // 从障碍物表面指向 (x,z) 的方向和距离，在里面时距离是负的。结果放在同一个 A 里，用完再算下一个
+  const A = { nx: 0, nz: 0, d: 0 };
   function awayFrom(o, x, z) {
-    let px = o.x, pz = o.z, r = o.r || 0;
-    if (o.w) { px = clamp(x, o.x - o.w / 2, o.x + o.w / 2); pz = clamp(z, o.z - o.d / 2, o.z + o.d / 2); }
-    let dx = x - px, dz = z - pz, d = hyp(dx, dz);
-    if (d < 1e-4) { dx = x - o.x || 0.01; dz = z - o.z || 0.01; d = hyp(dx, dz); return { nx: dx / d, nz: dz / d, d: -0.5 }; }
-    return { nx: dx / d, nz: dz / d, d: d - r };
+    let dx = x - o.x, dz = z - o.z;
+    if (o.w) {
+      const ox = Math.abs(dx) - o.hx, oz = Math.abs(dz) - o.hz, sx = dx < 0 ? -1 : 1, sz = dz < 0 ? -1 : 1;
+      if (ox <= 0 || oz <= 0) {   // 正对着一面，或者在里面：找最近的那面
+        const side = ox > oz;
+        A.nx = side ? sx : 0; A.nz = side ? 0 : sz; A.d = side ? ox : oz;
+        return A;
+      }
+      dx = ox * sx; dz = oz * sz;
+    }
+    const d = hyp(dx, dz);
+    if (d < 1e-4) { A.nx = 1; A.nz = 0; } else { A.nx = dx / d; A.nz = dz / d; }
+    A.d = d - o.r;
+    return A;
+  }
+  // 从 (x,z) 沿着 (dx,dz) 往前走，多远会撞上它。不会撞上就是很大的数
+  function ahead(o, x, z, dx, dz) {
+    const m = 0.42, px = x - o.x, pz = z - o.z;
+    if (!o.w) {
+      const b = px * dx + pz * dz, c = px * px + pz * pz - (o.r + m) * (o.r + m), q = b * b - c;
+      return b >= 0 || q <= 0 ? 1e9 : Math.max(0, -b - Math.sqrt(q));
+    }
+    const ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9), ax = (o.hx + m) * Math.abs(ix), az = (o.hz + m) * Math.abs(iz);
+    const t0 = Math.max(-px * ix - ax, -pz * iz - az), t1 = Math.min(-px * ix + ax, -pz * iz + az);
+    return t1 <= 0 || t0 > t1 ? 1e9 : Math.max(0, t0);
   }
 
   const inField = (x, z) => x >= FIELD.x0 - 0.01 && x <= FIELD.x1 + 0.01 && z >= FIELD.z0 - 0.01 && z <= FIELD.z1 + 0.01;
@@ -74,31 +107,37 @@
 
   function createGame(rand = Math.random) {
     const G = {
-      time: CFG.time, t: 0, saved: 0, kills: 0, shots: [], cool: 0, gun: 0, nextZombie: 7,
+      time: CFG.time, t: 0, saved: 0, kills: 0, shots: [], cool: 0, gun: 0, nextZombie: 2.5,
       over: null, horde: false, events: [], chars: [], player: null, team: [],
-      ball: { x: 11, z: 1.5, vx: 0, vz: 0 }
+      ball: { x: 11, z: 1.5, vx: 0, vz: 0 }, volley: 0
     };
     const emit = (type, data) => G.events.push(Object.assign({ type }, data));
 
+    const open = (x, z, m) => !BLOCK.some(o => near(o, x, z, m) && awayFrom(o, x, z).d < m);
     const free = (x, z, gap) =>
-      OBST.every(o => awayFrom(o, x, z).d > 0.8) && G.chars.every(c => hyp(c.x - x, c.z - z) > gap);
+      open(x, z, 0.8) && G.chars.every(c => hyp(c.x - x, c.z - z) > gap);
     const add = (kind, look, x, z) => {
       const c = { kind, look, x, z, y: 0, vx: 0, vz: 0, vy: 0, face: 0, turn: 0, stun: 0, alarm: 0,
-        breath: 0.6 + rand() * 1.8, tired: 0, wx: x, wz: z, wt: 0, target: null, think: rand() * 0.4, fan: false, ground: true, airT: 0, aim: 0, aimY: 0, die: 0, safe: 0, fx: null, fxT: 0, run: 0, team: false, fire: 0, side: rand() < 0.5 ? -1 : 1 };
+        breath: 0.6 + rand() * 1.8, tired: 0, wx: x, wz: z, wt: 0, target: null, think: rand() * 0.4, fan: false, ground: true, airT: 0, aim: 0, aimY: 0, die: 0, safe: 0, fx: null, fxT: 0, run: 0, team: false, fire: 0, side: rand() < 0.5 ? -1 : 1,
+        full: 0, hunt: false, slot: -1, hand: 1, hug: 0, px: x, pz: z, pt: rand() };   // hand、hug：绕障碍物时往哪边、还要绕多久
       G.chars.push(c);
       return c;
     };
     G.player = add('player', -1, 0, 4);
     const first = add('zombie', CFG.kids, -9, -6);
+    for (let n = 0; n < 50 && !open(first.x, first.z, 0.6); n++) { first.x = -14 + rand() * 10; first.z = FIELD.z0 + 1 + rand() * 6; }
     first.fan = true;
     for (let i = 0; i < CFG.kids; i++) {
       let x, z, n = 0;
       do {
         x = FIELD.x0 + 1.5 + rand() * (FIELD.x1 - FIELD.x0 - 3);
         z = FIELD.z0 + 1.5 + rand() * (FIELD.z1 - FIELD.z0 - 3);
-      } while ((!free(x, z, 2.6) || hyp(x - first.x, z - first.z) < 7) && ++n < 200);
+        // 操场很大，前几个小朋友站在你附近，一开始就看得到人
+      } while ((!free(x, z, 2.6) || (i < 8 && n < 150 && hyp(x, z - 4) > 15) || hyp(x - first.x, z - first.z) < 7) && ++n < 200);
       add('kid', i, x, z).face = rand() * 6.28;
     }
+
+    for (let n = 0; n < 50 && !open(G.ball.x, G.ball.z, 0.6); n++) { G.ball.x = (rand() - 0.5) * 24; G.ball.z = rand() * 12; }
 
     // 等着上场的僵尸
     for (let i = 1; i < CFG.extra; i++) add('gone', CFG.kids + i, 0, -40);
@@ -107,37 +146,52 @@
     G.zombies = 1;
     G.kidsLeft = CFG.kids;
 
-    function walk(c, dx, dz, speed, dt, grip = 8) {
+    // 障碍物往 (tx,tz) 那一边，和操场的边之间过得去吗
+    const gapAt = (o, tx, tz) => Math.abs(tx) > Math.abs(tz)
+      ? (tx > 0 ? o.x + o.hx + 0.5 < FIELD.x1 : o.x - o.hx - 0.5 > FIELD.x0)
+      : (tz > 0 ? o.z + o.hz + 0.5 < FIELD.z1 : o.z - o.hz - 0.5 > FIELD.z0);
+    // 前面有东西挡着就沿着边绕过去：挑近的一边，绕的时候不换边，才不会来回晃
+    function detour(c, dx, dz, goal, dt) {
+      c.hug -= dt; c.pt -= dt;
+      if (c.pt <= 0) {   // 走了一会儿还在原地：换一边试试
+        if (hyp(c.x - c.px, c.z - c.pz) < 0.3 && c.hug > 0) { c.hand = -c.hand; c.hug = 2; }
+        c.px = c.x; c.pz = c.z; c.pt = 1;
+      }
+      for (let n = 0, hit = true; hit && n < 3; n++) {
+        hit = false;
+        for (const o of BLOCK) {
+          if (!near(o, c.x, c.z, 1.4)) continue;
+          const t = ahead(o, c.x, c.z, dx, dz);
+          if (t > 1.4 || t > goal) continue;
+          const a = awayFrom(o, c.x, c.z);
+          if (c.hug <= 0) {
+            const k = (o.x - c.x) * dx + (o.z - c.z) * dz, off = -a.nz * (o.x - c.x - dx * k) + a.nx * (o.z - c.z - dz * k);
+            c.hand = Math.abs(off) < 0.05 ? c.side : off > 0 ? -1 : 1;
+            if (!gapAt(o, -a.nz * c.hand, a.nx * c.hand)) c.hand = -c.hand;
+          }
+          c.hug = Math.max(c.hug, 0.6);
+          const out = clamp((0.6 - a.d) * 1.5, -0.4, 0.4);
+          dx = -a.nz * c.hand + a.nx * out; dz = a.nx * c.hand + a.nz * out;
+          const m = hyp(dx, dz); dx /= m; dz /= m; hit = true;
+        }
+      }
+      A.nx = dx; A.nz = dz;
+    }
+    // goal：目标有多远。比目标还远的东西不算挡路
+    function walk(c, dx, dz, speed, dt, grip = 8, goal = 1e9) {
       const l = hyp(dx, dz);
       if (l > 1e-3) { dx /= l; dz /= l; } else { dx = dz = 0; }
-      // 快撞上障碍物时，沿着边绕过去
-      if (l > 1e-3 && c.kind !== 'player') {
-        for (const o of OBST) {
-          const a = awayFrom(o, c.x, c.z);
-          if (a.d < 1.3 && a.nx * dx + a.nz * dz < -0.2) {
-            const side = Math.sign(-a.nz * dx + a.nx * dz) || c.side;
-            dx += (-a.nz * side + a.nx * 0.4) * 1.4; dz += (a.nx * side + a.nz * 0.4) * 1.4;
-          }
-        }
-        const m = hyp(dx, dz) || 1; dx /= m; dz /= m;
-      }
+      if (l > 1e-3 && speed > 0 && c.kind !== 'player') { detour(c, dx, dz, goal, dt); dx = A.nx; dz = A.nz; }
       const k = 1 - Math.exp(-grip * dt);
       c.vx += (dx * speed - c.vx) * k;
       c.vz += (dz * speed - c.vz) * k;
+      const lim = c.kind === 'player' && (c.y > 0 || !inField(c.x, c.z)) ? SKY : FIELD;
       c.x += c.vx * dt; c.z += c.vz * dt;
-      for (const o of OBST) {
-        if (c.y >= o.h - 0.02) continue;
+      for (const o of BLOCK) {
+        if (c.y >= o.h - 0.02 || !near(o, c.x, c.z, 0.45)) continue;
         const a = awayFrom(o, c.x, c.z);
-        if (a.d < 0.45) { c.x += a.nx * (0.45 - a.d); c.z += a.nz * (0.45 - a.d); }
-      }
-      const lim = c.kind === 'player' && (c.y > 0 || !inField(c.x - c.vx * dt, c.z - c.vz * dt)) ? SKY : FIELD;
-      if (lim === SKY) for (const o of SOLID) {
-        if (c.y >= o.h - 0.02) continue;
-        const a = awayFrom(o, c.x, c.z);
-        if (a.d < 0) {   // 已经在楼里面：从最近的一边出来
-          const ox = o.w / 2 + 0.45 - Math.abs(c.x - o.x), oz = o.d / 2 + 0.45 - Math.abs(c.z - o.z);
-          if (ox < oz) c.x += Math.sign(c.x - o.x) * ox; else c.z += Math.sign(c.z - o.z) * oz;
-        } else if (a.d < 0.45) { c.x += a.nx * (0.45 - a.d); c.z += a.nz * (0.45 - a.d); }
+        // 从上面掉进来的：往最近的一边滑下去，不是一下子跳开
+        if (a.d < 0.45) { const g = a.d < 0 && !o.solid ? Math.min(0.45 - a.d, 12 * dt) : 0.45 - a.d; c.x += a.nx * g; c.z += a.nz * g; }
       }
       c.x = clamp(c.x, lim.x0, lim.x1); c.z = clamp(c.z, lim.z0, lim.z1);
       if (hyp(c.vx, c.vz) > 0.25 && c.aim <= 0) {
@@ -164,19 +218,20 @@
       let s = supportAt(p.x, p.z, y0);
       if (!input.fly && !p.ground) {
         // 快落到能停的地方时，轻轻帮忙对准
-        let near = null;
-        if (m < 0.3) for (const q of PERCH) {
+        let aim = null;
+        for (const q of PERCH) {
           const t = topAt(q, p.x);
-          if (p.y < t || p.y > t + 3.5) continue;
+          if (p.y < t) continue;
           const hx = Math.max(0, q.w / 2 - 0.3), hz = Math.max(0, q.d / 2 - 0.3);
           const dx = clamp(p.x, q.x - hx, q.x + hx) - p.x, dz = clamp(p.z, q.z - hz, q.z + hz) - p.z, d = hyp(dx, dz);
-          if (d < 1.5 && (!near || d < near.d)) near = { dx, dz, d };   // 只对准最近的那个
+          if (d > 0 && p.y > t + 3.5) continue;   // 已经在它正上方的，多高都算，免得被旁边的拉走
+          if (d < 1.5 && (!aim || d < aim.d)) aim = { dx, dz, d };   // 只对准最近的那个
         }
-        if (near && near.d > 0.01) { const g = Math.min(near.d, 3.5 * dt) / near.d; p.x += near.dx * g; p.z += near.dz * g; }
+        if (m < 0.3 && aim && aim.d > 0.01) { const g = Math.min(aim.d, 3.5 * dt) / aim.d; p.x += aim.dx * g; p.z += aim.dz * g; }
         // 落到操场外面了：送回操场
         if (s !== null) p.lift = false;
-        else if (p.y < 5 && [...SOLID, ...OBST].some(o => p.y < o.h && awayFrom(o, p.x, p.z).d < 0.5)) p.lift = true;   // 被楼挡住了：升高一点翻过去
-        if (s === null && (p.y < 5 || p.lift)) {
+        else if (p.y < 5 && BLOCK.some(o => p.y < o.h && near(o, p.x, p.z, 0.5) && awayFrom(o, p.x, p.z).d < 0.5)) p.lift = true;   // 被楼挡住了：升高一点翻过去
+        if (s === null && (p.lift || (p.y < 5 && !aim))) {   // 旁边就有能停的地方时不送，让你落上去
           const dx = clamp(p.x, FIELD.x0, FIELD.x1) - p.x, dz = clamp(p.z, FIELD.z0, FIELD.z1) - p.z, d = hyp(dx, dz) || 1, g = Math.min(d, 10 * dt);
           p.x += dx / d * g; p.z += dz / d * g;
           y = p.lift ? p.y + 6 * dt : Math.max(y, 0.5);
@@ -245,7 +300,7 @@
       p.aim = 0.4; p.aimY = Math.asin(a.dy);
       if (g.id === 'bolt') lightning(p, a, best && best.z, g, zs, pal ? 0 : g.more);
       else G.shots.push({ g, x: p.x + a.dx * 0.5, y: p.y + 0.95, z: p.z + a.dz * 0.5, dx: a.dx, dy: a.dy, dz: a.dz, life: 1.1 });
-      if (!pal) { G.cool = g.gap; G.team.forEach((c, i) => { c.fire = 0.04 + (i % 7) * 0.03; }); }   // 你一开枪，帮手们跟着“哒哒哒”
+      if (!pal) { G.cool = g.gap; const n = G.team.length, m = Math.min(n, CFG.palGuns); for (let i = 0; i < m; i++) G.team[(G.volley + i) % n].fire = 0.04 + (i % 7) * 0.03; G.volley += m; }   // 你一开枪，帮手们跟着“哒哒哒”
       emit('shoot', { c: p, how: g.id, pal: !!pal });
     }
 
@@ -266,55 +321,109 @@
       G.shots = G.shots.filter(b => b.life > 0);
     }
 
+    // 快到操场边了，往回推一点
+    const push = (v, a, b) => (v - a < 2.5 ? (2.5 - (v - a)) / 2.5 : 0) - (b - v < 2.5 ? (2.5 - (b - v)) / 2.5 : 0);
     // 冻住、触电、着火的僵尸
     function updateFx(c, zs, dt) {
       c.fxT -= dt;
       if (c.fx === 'fire') {
-        const cx = -c.x / 20, cz = -c.z / 10;   // 着火了到处乱跑，但别跑出操场
-        walk(c, Math.sin(c.run + Math.sin(c.fxT * 5)) + cx, Math.cos(c.run + Math.sin(c.fxT * 5)) + cz, 3.4, dt, 6);
+        const a = c.run + Math.sin(c.fxT * 5);   // 着火了到处乱跑，但别跑出操场
+        walk(c, Math.sin(a) + push(c.x, FIELD.x0, FIELD.x1) * 1.5, Math.cos(a) + push(c.z, FIELD.z0, FIELD.z1) * 1.5, 3.4, dt, 6);
         for (const o of zs) if (o.kind === 'zombie' && !o.fx && hyp(o.x - c.x, o.z - c.z) < GUNS[3].area) affect(o, GUNS[3]);
       } else walk(c, 0, 0, 0, dt, 12);
       if (c.fxT > 0) return;
       if (c.fx === 'ice') { c.fx = null; c.think = 0; emit('thaw', { c }); } else finish(c, c.fx);
     }
 
-    // 时间越久，从操场边上冒出来的新僵尸越多
-    function reinforce(alive, dt) {
+    // 找一个空地：离 (x,z) r0~r1 米，离你至少 12 米（不会一冒出来就碰到你）
+    function place(c, x, z, r0, r1) {
+      const p = G.player;
+      for (let n = 0; n < 200; n++) {
+        const a = rand() * 6.28, r = r0 + rand() * (r1 - r0), far = n > 60;   // 旁边实在没空地，就满场找
+        const cx = far ? FIELD.x0 + 1 + rand() * (FIELD.x1 - FIELD.x0 - 2) : x + Math.sin(a) * r, cz = far ? FIELD.z0 + 1 + rand() * (FIELD.z1 - FIELD.z0 - 2) : z + Math.cos(a) * r;
+        if (cx < FIELD.x0 + 0.5 || cx > FIELD.x1 - 0.5 || cz < FIELD.z0 + 0.5 || cz > FIELD.z1 - 0.5 || hyp(cx - p.x, cz - p.z) < 12 || !open(cx, cz, 0.8)) continue;
+        c.x = cx; c.z = cz; return true;
+      }
+      return false;
+    }
+    // 时间越久，冒出来的新僵尸越多。大多数在你附近，你去哪儿都有得打；也有一些去追远处的小朋友
+    function reinforce(zs, kids, dt) {
+      const p = G.player;
+      let alive = 0, close = 0, spare = 0;
+      for (const z of zs) if (z.kind === 'zombie') { alive++; if (hyp(z.x - p.x, z.z - p.z) < 20) close++; }
       G.nextZombie -= dt;
-      if (alive === 0) G.nextZombie = Math.min(G.nextZombie, 2);
-      if (G.nextZombie > 0 || alive >= 3 + G.t / 14 + G.team.length * 0.3) return;   // 帮手越多，来的僵尸也越多
-      const slots = G.chars.filter(c => c.kind === 'gone' && c.die <= 0);
-      if (!slots.length) return;
-      const c = slots[Math.floor(rand() * slots.length)], p = G.player;
-      let x, z, n = 0;
-      do {
-        const e = rand() * 3;
-        x = e < 1 ? FIELD.x0 + 0.5 : e < 2 ? FIELD.x1 - 0.5 : FIELD.x0 + 2 + rand() * 39;
-        z = e < 2 ? -9 + rand() * 20 : FIELD.z1 - 0.4;
-      } while (hyp(x - p.x, z - p.z) < 8 && ++n < 30);
-      Object.assign(c, { kind: 'zombie', x, z, y: 0, vx: 0, vz: 0, stun: 0.7, target: null, think: 0, reach: false, alarm: 0, fx: null, fan: rand() < 0.4 });
-      G.nextZombie = Math.max(1.3, 4.5 - G.t / 40) / (1 + G.team.length * 0.07);
+      if (close === 0) G.nextZombie = Math.min(G.nextZombie, 1.5);
+      if (G.nextZombie > 0) return;
+      const few = close < 2 + G.t / 40;
+      if (!few && alive >= 4 + G.t / 14 + G.team.length * 0.25) return;   // 帮手越多，来的僵尸也越多
+      for (const c of G.chars) spare += c.kind === 'gone' && c.die <= 0;
+      if (!spare || CFG.extra - spare >= 4 + G.t / 5.3) return;   // 慢慢放出来，不会一下子就全救完
+      let pick = Math.floor(rand() * spare), c;
+      for (c of G.chars) if (c.kind === 'gone' && c.die <= 0 && pick-- === 0) break;
+      const k = !few && kids.length && rand() < 0.5 ? kids[Math.floor(rand() * kids.length)] : null;
+      if (!(k ? place(c, k.x, k.z, 5, 9) : place(c, p.x, p.z, 12, 20))) return;
+      Object.assign(c, { kind: 'zombie', y: 0, vx: 0, vz: 0, stun: 0.7, target: null, think: 0, reach: false, alarm: 0, fx: null, full: 0, hug: 0, fan: few || rand() < (k ? 0.3 : 0.6), hunt: !k && (close === 0 || G.t < 12) });   // hunt：直直地来找你
+      G.nextZombie = Math.max(1.3, 4 - G.t / 40) / (1 + G.team.length * 0.05);
       emit('spawn', { c });
     }
 
     // 碰到你的小朋友（或刚变回来的僵尸）成为帮手
     function join(c) {
-      Object.assign(c, { team: true, alarm: 0, fire: 0, ground: true, airT: 0 });
+      Object.assign(c, { team: true, alarm: 0, fire: 0, ground: true, airT: 0, slot: -1, think: rand() * 0.4 });
       G.team.push(c);
+    }
+    // 每个位置现在能不能站（不在墙里、不在操场外面）；0 还没算，1 能，2 不能
+    const spot = new Uint8Array(RING.length), used = new Uint8Array(RING.length);
+    function spotOk(i) {
+      if (!spot[i]) {
+        const p = G.player, x = p.x + RING[i].x, z = p.z + RING[i].z;
+        let ok = p.y > 2.5 || !inField(p.x, p.z) || inField(x, z);
+        for (let n = 0; ok && n < BLOCK.length; n++) { const o = BLOCK[n]; ok = o.h <= p.y + 0.3 || !near(o, x, z, 0.6) || awayFrom(o, x, z).d >= 0.6; }
+        spot[i] = ok ? 1 : 2;
+      }
+      return spot[i] === 1;
+    }
+    // 一人一个位置。自己的不能站了，或者里面空出更好的，就换
+    function takeSpot(c, dt) {
+      const p = G.player, bad = c.slot < 0 || !spotOk(c.slot);
+      c.think -= dt;
+      if (!bad && c.think > 0) return;
+      c.think = 0.4 + rand() * 0.3;
+      const max = bad ? 1e9 : RING[c.slot].cost - 0.8;
+      let best = -1, bd = 1e9, top = max;
+      for (let i = 0; i < RING.length && RING[i].cost < top; i++) {
+        if (used[i] || !spotOk(i)) continue;
+        if (best < 0) top = Math.min(max, RING[i].cost + 0.7);   // 差不多好的里面挑最近的
+        const d = hyp(p.x + RING[i].x - c.x, p.z + RING[i].z - c.z);
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best < 0) return;
+      if (c.slot >= 0) used[c.slot] = 0;
+      used[c.slot = best] = 1;
     }
     // 帮手跟着你：你走他走，你飞他飞，你停在高处他也停在旁边。被东西挡住就飞过去，不会卡住
     function updatePal(c, i, zs, dt) {
-      const p = G.player, slot = RING[i % RING.length], low = p.y < 0.1;
-      let tx = p.x + slot[0], tz = p.z + slot[1];
-      if (low && inField(p.x, p.z)) { tx = clamp(tx, FIELD.x0, FIELD.x1); tz = clamp(tz, FIELD.z0, FIELD.z1); }
-      // 位置在墙里或树里就往你身边收一点
-      for (const o of [...OBST, ...SOLID]) for (let n = 0; n < 4 && o.h > p.y + 0.3 && awayFrom(o, tx, tz).d < 0.5; n++) { tx += (p.x - tx) * 0.4; tz += (p.z - tz) * 0.4; }
-      const dx = tx - c.x, dz = tz - c.z, d = hyp(dx, dz), sp = d < 0.15 ? 0 : Math.min(CFG.palSpeed, d * 5), k = 1 - Math.exp(-10 * dt);
-      c.vx += (dx / (d || 1) * sp - c.vx) * k; c.vz += (dz / (d || 1) * sp - c.vz) * k;
+      const p = G.player;
+      takeSpot(c, dt);
+      const slot = RING[Math.max(0, c.slot)], dx = p.x + slot.x - c.x, dz = p.z + slot.z - c.z, d = hyp(dx, dz), k = 1 - Math.exp(-10 * dt);
+      let vx = d < 0.1 ? 0 : dx * 5, vz = d < 0.1 ? 0 : dz * 5;
+      vx += p.vx * 0.6; vz += p.vz * 0.6;   // 你在动就一起动，不会落后太多挡住你
+      const l = hyp(vx, vz), g = l > CFG.palSpeed ? CFG.palSpeed / l : 1;
+      c.vx += (vx * g - c.vx) * k; c.vz += (vz * g - c.vz) * k;
       c.x += c.vx * dt; c.z += c.vz * dt;
+      // 换位置时别从别人身上穿过去
+      for (let j = 0; j < i; j++) {
+        const o = G.team[j], ex = c.x - o.x, ez = c.z - o.z;
+        if (ex > 0.7 || ex < -0.7 || ez > 0.7 || ez < -0.7 || Math.abs(c.y - o.y) > 1.2) continue;
+        const e = hyp(ex, ez);
+        if (e >= 0.7) continue;
+        const q = (0.7 - e) * 0.3, nx = e > 1e-3 ? ex / e : Math.sin(i), nz = e > 1e-3 ? ez / e : Math.cos(i);
+        c.x += nx * q; c.z += nz * q; o.x -= nx * q; o.z -= nz * q;
+      }
       // 比你高很多的云、屋檐不算，不然他会停在你头顶上不下来
       let floor = supportAt(c.x, c.z, Math.min(c.y, p.y + 1.2)) || 0, block = false;
-      for (const o of [...OBST, ...SOLID]) {
+      for (const o of BLOCK) {
+        if (!near(o, c.x, c.z, 0.45)) continue;
         const a = awayFrom(o, c.x, c.z);
         if (a.d >= 0.45) continue;
         if (c.y >= o.h - 0.05) { floor = Math.max(floor, o.h); continue; }
@@ -350,7 +459,6 @@
       c.alarm = scared ? Math.min(1, c.alarm + dt * 4) : Math.max(0, c.alarm - dt * 1.5);
       if (scared) {
         const l = hyp(ax, az) || 1; ax /= l; az /= l;
-        const push = (v, a, b) => (v - a < 2.5 ? (2.5 - (v - a)) / 2.5 : 0) - (b - v < 2.5 ? (2.5 - (b - v)) / 2.5 : 0);
         ax += push(c.x, FIELD.x0, FIELD.x1) * 0.9; az += push(c.z, FIELD.z0, FIELD.z1) * 0.9;
         if (c.tired > 0) { c.tired -= dt; if (c.tired <= 0) c.breath = CFG.kidBreath + rand() * 1.4; }
         else { c.breath -= dt; if (c.breath <= 0) c.tired = 1.8 + rand() * 1.5; }
@@ -359,23 +467,26 @@
         c.tired = 0; c.breath = Math.min(CFG.kidBreath + 1.4, c.breath + dt * 0.4);
         c.wt -= dt;
         if (c.wt <= 0 || hyp(c.wx - c.x, c.wz - c.z) < 0.6) {
-          c.wt = 2 + rand() * 4;
-          c.wx = clamp(c.x + (rand() - 0.5) * 14, FIELD.x0 + 1, FIELD.x1 - 1);
-          c.wz = clamp(c.z + (rand() - 0.5) * 12, FIELD.z0 + 1, FIELD.z1 - 1);
+          c.wt = 3 + rand() * 5;
+          for (let n = 0; n < 5; n++) {
+            c.wx = clamp(c.x + (rand() - 0.5) * 20, FIELD.x0 + 1, FIELD.x1 - 1);
+            c.wz = clamp(c.z + (rand() - 0.5) * 18, FIELD.z0 + 1, FIELD.z1 - 1);
+            if (open(c.wx, c.wz, 0.6)) break;
+          }
           c.idle = rand() < 0.3;
         }
-        walk(c, c.wx - c.x, c.wz - c.z, c.idle ? 0 : 1.9, dt);
+        walk(c, c.wx - c.x, c.wz - c.z, c.idle ? 0 : 1.9, dt, 8, hyp(c.wx - c.x, c.wz - c.z));
       }
     }
 
     function updateZombie(c, kids, zs, speed, dt) {
       if (c.stun > 0) { c.stun -= dt; walk(c, 0, 0, 0, dt, 5); return; }
       const p = G.player;
-      c.think -= dt;
+      c.think -= dt; c.full -= dt;
       if (c.think <= 0 || !c.target || c.target.kind === 'zombie' || c.target.kind === 'gone') {
         c.think = 0.4 + rand() * 0.3;
-        let best = p, bd = hyp(p.x - c.x, p.z - c.z) * (c.fan ? CFG.fan : 1.25);
-        for (const k of kids) {
+        let best = p, bd = hyp(p.x - c.x, p.z - c.z) * (c.hunt ? 0.25 : c.fan ? CFG.fan : 1.25);
+        if (c.full <= 0 && zs.length < CFG.most) for (const k of kids) {
           const d = hyp(k.x - c.x, k.z - c.z);
           if (k.safe <= 0 && d < bd) { bd = d; best = k; }
         }
@@ -390,33 +501,38 @@
       dx /= d; dz /= d;
       for (const o of zs) {
         if (o === c) continue;
-        const ex = c.x - o.x, ez = c.z - o.z, e = hyp(ex, ez);
+        const ex = c.x - o.x, ez = c.z - o.z;
+        if (ex > 1.5 || ex < -1.5 || ez > 1.5 || ez < -1.5) continue;
+        const e = hyp(ex, ez);
         if (e < 1.5 && e > 1e-3) { dx += ex / e * (1.5 - e) * 1.1; dz += ez / e * (1.5 - e) * 1.1; }
       }
-      walk(c, dx, dz, d < 0.75 ? 0 : speed, dt, 5);
+      walk(c, dx, dz, d < 0.75 ? 0 : speed, dt, 5, d);
     }
 
+    const kids = [], zs = [], awake = [];
     G.step = function (dt, input) {
       if (G.over) return;
       if (GUNS[input.gun]) G.gun = input.gun;
       G.t += dt;
       G.time = Math.max(0, G.time - dt);
       const p = G.player;
-      const kids = G.chars.filter(c => c.kind === 'kid' && !c.team);   // 帮手不怕僵尸，僵尸也不追
-      const zs = G.chars.filter(c => c.kind === 'zombie');
-      const f = Math.min(1, (zs.length - 1) / 14);
+      kids.length = zs.length = awake.length = 0;
+      for (const c of G.chars) if (c.kind === 'zombie') zs.push(c); else if (c.kind === 'kid' && !c.team) kids.push(c);   // 帮手不怕僵尸，僵尸也不追
+      const f = Math.min(1, Math.max(0, zs.length - 1) / 24);
       const speed = CFG.zombieSlow + (CFG.zombieFast - CFG.zombieSlow) * f * f;
 
       updatePlayer(p, input, dt);
       G.cool -= dt;
       if (input.shoot && G.cool <= 0) shoot(p, zs);
-      G.team.forEach((c, i) => updatePal(c, i, zs, dt));
+      spot.fill(0); used.fill(0);
+      for (const c of G.team) { if (c.slot >= 0 && used[c.slot]) c.slot = -1; if (c.slot >= 0) used[c.slot] = 1; }
+      for (let i = 0; i < G.team.length; i++) updatePal(G.team[i], i, zs, dt);
       updateShots(zs, dt);
-      const awake = zs.filter(z => z.kind === 'zombie' && !z.fx);   // 冻住、着火的不会抓人，小朋友也不用躲
+      for (const z of zs) if (z.kind === 'zombie' && !z.fx) awake.push(z);   // 冻住、着火的不会抓人，小朋友也不用躲
       for (const c of kids) updateKid(c, awake, dt);
       for (const c of zs) if (c.kind === 'zombie') { if (c.fx) updateFx(c, zs, dt); else updateZombie(c, kids, zs, speed, dt); }
 
-      reinforce(zs.filter(z => z.kind === 'zombie').length, dt);
+      reinforce(zs, kids, dt);
       for (const c of G.chars) {
         c.safe = Math.max(0, c.safe - dt);
         if (c.kind === 'gone' && c.die > 0) { c.die -= dt; c.x += c.vx * dt; c.z += c.vz * dt; }
@@ -424,7 +540,7 @@
         c.vx *= 0.9; c.vz *= 0.9;
         c.turn -= dt;
         if (c.turn <= 0) {
-          c.kind = 'zombie'; c.stun = 0.6; c.think = 0; c.alarm = 0;
+          c.kind = 'zombie'; c.stun = 0.6; c.think = 0; c.alarm = 0; c.hunt = false; c.full = CFG.full / 2;
           c.fan = count('zombie') % 3 === 0;
           emit('turned', { c });
         }
@@ -432,9 +548,9 @@
 
       for (const z of zs) {
         if (z.kind !== 'zombie' || z.stun > 0) continue;
-        if (!z.fx) for (const k of kids) {
+        if (!z.fx && z.full <= 0 && zs.length < CFG.most) for (const k of kids) {
           if (z.kind === 'zombie' && k.kind === 'kid' && k.safe <= 0 && hyp(k.x - z.x, k.z - z.z) < CFG.touch) {
-            k.kind = 'turning'; k.turn = 1.3; z.stun = 1.3;
+            k.kind = 'turning'; k.turn = 1.3; z.stun = 1.3; z.full = CFG.full + Math.max(0, zs.length - 10);
             emit('tag', { c: k });
             break;
           }
@@ -451,7 +567,9 @@
 
       const b = G.ball;
       for (const c of G.chars) {
-        const ex = b.x - c.x, ez = b.z - c.z, e = hyp(ex, ez) || 1;
+        const ex = b.x - c.x, ez = b.z - c.z;
+        if (ex > 0.75 || ex < -0.75 || ez > 0.75 || ez < -0.75) continue;
+        const e = hyp(ex, ez) || 1;
         if (c.kind !== 'gone' && c.y < 0.6 && e < 0.75) {
           const kick = 3 + hyp(c.vx, c.vz) * 1.5;
           b.vx = ex / e * kick; b.vz = ez / e * kick;
@@ -459,7 +577,8 @@
           if (c === p) emit('kick', {});
         }
       }
-      for (const o of OBST) {
+      for (const o of BLOCK) {
+        if (!near(o, b.x, b.z, 0.32)) continue;
         const a = awayFrom(o, b.x, b.z), into = b.vx * a.nx + b.vz * a.nz;
         if (a.d < 0.32) { b.x += a.nx * (0.32 - a.d); b.z += a.nz * (0.32 - a.d); if (into < 0) { b.vx -= 1.7 * into * a.nx; b.vz -= 1.7 * into * a.nz; } }
       }
@@ -481,11 +600,13 @@
   // 自动玩家：开始画面的演示和测试都用它。在几个能停的地方之间飞，看到僵尸就打
   function bot(G) {
     const p = G.player, STOPS = MAP.STOPS;
-    const [x, z, h] = STOPS[Math.floor(G.t / 6) % STOPS.length], dx = x - p.x, dz = z - p.z, d = hyp(dx, dz);
-    const m = d > 0.5 ? Math.min(1, d / 2) / d : 0, need = d > 2 ? h + 1.6 : h + 0.4;
-    const landed = p.ground && d < 1.5 && Math.abs(p.y - h) < 0.6;
+    const [x, z, h] = STOPS[Math.floor(G.t / 8) % STOPS.length], dx = x - p.x, dz = z - p.z, d = hyp(dx, dz);
+    // 地图大，远的地方飞过去；前面有东西挡着也飞过去
+    const wall = d > 0.5 && BLOCK.some(o => p.y < o.h + 0.3 && near(o, p.x, p.z, 1.6) && ahead(o, p.x, p.z, dx / d, dz / d) < Math.min(d, 1.6));
+    const m = d > 0.5 ? Math.min(1, d / 2) / d : 0, need = wall ? 20 : d > 7 ? Math.max(4, h + 1.6) : d > 2 ? h + 1.6 : h + 0.4;
+    const landed = (p.ground && d < 1.5 && Math.abs(p.y - h) < 0.6) || (d < 0.8 && p.y > h - 0.05);   // 到了正上方就松手，落下来歇一会儿
     const close = G.chars.some(c => c.kind === 'zombie' && hyp(c.x - p.x, c.z - p.z) < 11);
-    return { x: dx * m, z: dz * m, fly: !landed && h > 0 && p.y < need, shoot: close && Math.sin(G.t * 1.3) > 0.2, gun: (Math.floor(G.t / 5) + 1) % 4 };
+    return { x: dx * m, z: dz * m, fly: !landed && (h > 0 || d > 7 || wall) && p.y < need, shoot: close && Math.sin(G.t * 1.3) > 0.2, gun: (Math.floor(G.t / 5) + 1) % 4 };
   }
 
   const api = { CFG, GUNS, FIELD, SKY, MAPS, use, supportAt, createGame, bot };
