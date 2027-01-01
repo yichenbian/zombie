@@ -5,11 +5,11 @@
     zh: { title: '僵尸抓人', you: '我', flyTag: '（会飞！）', zombies: '僵尸：', shoot: '打', shootKey: 'F 键', saved: '救回', popped: '打倒', how: '怎么玩', fly: '飞', flyKey: '回车 / 空格', start: '开始玩', paused: '休息一下', resume: '继续玩', restart: '重新开始', again: '再玩一次',
       help: '怎么玩', sound: '声音', pause: '暂停', lang: 'English',
       r1: '按住“飞”就一直往上飞，松手慢慢落下', r2: '僵尸碰到你，会变回小朋友！你不会被感染', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '小朋友被碰到会变僵尸。按“打”开枪，还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
-      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就一直往上游，松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` },
+      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就一直往上游，松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` },
     en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', start: 'Play', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
       help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
       r1: 'Hold Fly to go up and up. Let go to float down', r2: 'A zombie that touches you turns back into a kid! You can’t catch it', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zombies turn other kids into zombies. Zap them! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
-      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up and up. Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` }
+      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up and up. Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` }
   };
   let lang = 'zh', muted = false, map = 'school';
   try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; if (localStorage.getItem('zt-map') === 'sea') map = 'sea'; } catch (e) {}
@@ -348,14 +348,26 @@
     map = id; save('zt-map', id); loadWorld(); warm(); texts(); newGame(); demo = 0; snap = true;
     if (windF) windF.frequency.value = map === 'sea' ? 260 : 700;
   }
-  document.querySelectorAll('#maps button').forEach(e => { e.onclick = () => { audioOn(); setMap(e.dataset.map); SFX.pick(); e.blur(); }; });
-  document.querySelectorAll('.other').forEach(e => { e.onclick = () => { setMap(map === 'sea' ? 'school' : 'sea'); begin(); }; });
+  // 平板搭新场景要一会儿：先把“正在去海底…”画出来，再动手，不然像没点到
+  let moving = false;
+  function travel(id, then) {
+    if (moving) return;
+    audioOn();
+    if (id === map) { if (then) then(); return; }
+    moving = true; $('moving').textContent = T('load_' + id); $('moving').hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {   // 等两帧，保证提示真的画出来了
+      try { setMap(id); } finally { moving = false; $('moving').hidden = true; }
+      if (then) then();
+    })));
+  }
+  document.querySelectorAll('#maps button').forEach(e => { e.onclick = () => { travel(e.dataset.map, SFX.pick); e.blur(); }; });
+  document.querySelectorAll('.other').forEach(e => { e.onclick = () => travel(map === 'sea' ? 'school' : 'sea', begin); });
   $('bStart').onclick = $('bAgain').onclick = $('bQuit').onclick = begin;
   $('bResume').onclick = resume; $('bPause').onclick = pause;
   $('bLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('zt-lang', lang); texts(); };
   $('bSound').onclick = () => { muted = !muted; save('zt-mute', muted ? '1' : '0'); document.body.classList.toggle('mute', muted); audioOn(); $('bSound').blur(); };
   $('bHelp').onclick = () => {
-    const small = matchMedia('(max-width:900px),(max-height:620px)').matches;
+    const small = matchMedia('(max-width:900px),(max-height:760px)').matches;
     tipDone = true; document.body.classList.toggle(small ? 'help' : 'nohow'); $('bHelp').blur();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (ac) ac.suspend(); } else if (ac && !muted) ac.resume().catch(() => {}); });

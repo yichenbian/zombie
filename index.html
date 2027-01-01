@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20270101c">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
@@ -81,13 +81,15 @@
   <div class="card"><img id="endFace" alt=""><h2 id="endTitle"></h2><p id="endText"></p>
     <button class="big" id="bAgain" data-t="again"></button><button class="lang other"></button></div>
 </div>
+<div id="moving" role="status" hidden></div>
 <div id="fail" hidden></div>
 
-<script src="vendor/three.min.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/models.js"></script>
-<script src="js/world.js"></script>
-<script src="js/sea.js"></script>
-<script src="js/main.js"></script>
+<!-- 每次改了 js 或 css，把下面和 style.css 的 v= 都换成新的，不然平板会拿旧文件配新网页 -->
+<script src="vendor/three.min.js?v=20270101c"></script>
+<script src="js/sim.js?v=20270101c"></script>
+<script src="js/models.js?v=20270101c"></script>
+<script src="js/world.js?v=20270101c"></script>
+<script src="js/sea.js?v=20270101c"></script>
+<script src="js/main.js?v=20270101c"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ button:focus-visible{outline:4px solid #ffd54a;outline-offset:3px}
 .rule .pic svg{width:20px;height:16px}.rule .pic .w{width:40px;height:40px;color:var(--ink);margin:4px 6px}
 #how .rule.two{flex-direction:column;gap:0;text-align:center}
 .nohow #how{display:none}
-@media(max-width:900px),(max-height:620px){#how{display:none}.help #how{display:block;z-index:3}}
+@media(max-width:900px),(max-height:760px){#how{display:none}.help #how{display:block;z-index:3}}
 
 @media(max-aspect-ratio:1/1){#clock{left:calc(var(--u)*1.6 + var(--l));transform:none;top:calc(var(--u)*12.6 + var(--t));font-size:calc(var(--u)*3.2)}#clock svg{width:calc(var(--u)*3.2);height:calc(var(--u)*3.5)}}
 
@@ -105,5 +105,6 @@ body:not(.menu) #start{display:none}
 .card h2{margin:0;font-size:clamp(30px,6vmin,50px);line-height:1.1;color:var(--blue);font-weight:800}
 .card p{margin:0;font-size:clamp(17px,2.8vmin,23px)}
 #endFace{width:clamp(90px,22vmin,190px);height:clamp(90px,22vmin,190px)}
+#moving{position:absolute;inset:0;display:grid;place-items:center;background:#1d5f96e0;color:#fff;font-weight:800;font-size:clamp(30px,7vmin,64px);z-index:8}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#eef7ff;font-size:20px;z-index:9}
 @media(prefers-reduced-motion:reduce){#count b.pop{animation:none}#banner{transition:none}}
