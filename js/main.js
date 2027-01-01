@@ -4,12 +4,12 @@
   const TEXT = {
     zh: { title: '僵尸抓人', you: '我', flyTag: '（会飞！）', zombies: '僵尸：', shoot: '打', shootKey: 'F 键', saved: '救回', popped: '打倒', how: '怎么玩', fly: '飞', flyKey: '回车 / 空格', start: '开始玩', paused: '休息一下', resume: '继续玩', restart: '重新开始', again: '再玩一次',
       help: '怎么玩', sound: '声音', pause: '暂停', lang: 'English',
-      r1: '按住“飞”就一直往上飞，松手慢慢落下', r2: '僵尸碰到你，会变回小朋友！你不会被感染', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '小朋友被碰到会变僵尸。按“打”开枪，还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
-      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就一直往上游，松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` },
+      r1: '按住“飞”就往上飞，帮手也跟着飞。松手慢慢落下', pals: '帮手', pal: '有帮手啦！', r2: '碰到小朋友或僵尸，就变成你的帮手！僵尸抓不到你', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '按“打”开枪，帮手也一起打！还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
+      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
     en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', start: 'Play', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
       help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
-      r1: 'Hold Fly to go up and up. Let go to float down', r2: 'A zombie that touches you turns back into a kid! You can’t catch it', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zombies turn other kids into zombies. Zap them! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
-      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up and up. Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` }
+      r1: 'Hold Fly to go up. Your helpers fly too! Let go to float down', pals: 'Helpers:', pal: 'You got a helper!', r2: 'Touch a kid or a zombie and they become your helper! Zombies can’t get you', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zap the zombies and your helpers zap too! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
+      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
   };
   let lang = 'zh', muted = false, map = 'school';
   try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; if (localStorage.getItem('zt-map') === 'sea') map = 'sea'; } catch (e) {}
@@ -25,7 +25,7 @@
     pics = M.portraits([
       { name: 'me', look: M.HERO, turn: 0.35 }, { name: 'fly', look: M.HERO, turn: 0.9, fly: true, full: true },
       { name: 'zface', look: M.LOOKS[14], undead: true, turn: 0 }, { name: 'zwalk', look: M.LOOKS[14], undead: true, turn: 0.8, full: true },
-      { name: 'kid', look: M.LOOKS[0], turn: 0.3 }, { name: 'kidz', look: M.LOOKS[0], undead: true, turn: -0.3 }, { name: 'aim', look: M.HERO, turn: 0.95, full: true, aim: true }
+      { name: 'kid', look: M.LOOKS[0], turn: 0.3 }, { name: 'kidz', look: M.LOOKS[0], undead: true, turn: -0.3 }, { name: 'aim', look: M.HERO, turn: 0.95, full: true, aim: true }, { name: 'pal', look: M.LOOKS[0], turn: 0.5, pal: true, full: true, fly: true }
     ]);
     renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
   } catch (e) { console.error(e); fail(); throw e; }
@@ -57,15 +57,16 @@
   loadWorld();
 
   // ---------- 角色 ----------
-  const view = M.LOOKS.map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
+  const view = Array.from({ length: Sim.CFG.kids + Sim.CFG.extra }, (_, i) => M.LOOKS[i % M.LOOKS.length]).map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
   const hero = { kid: M.rig(M.HERO, false) };
   for (const v of [...view, hero]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; scene.add(r.root); }
 
-  // 子弹
-  const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial(), 24), aimAt = new THREE.Object3D();
+  // 子弹（帮手们一起开枪，所以要多）
+  const SHOTS = 120;
+  const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial(), SHOTS), aimAt = new THREE.Object3D();
   bolts.frustumCulled = false; scene.add(bolts);
   const GUN = { star: ['#ffe23d', '#ff9d2e'], ice: ['#7fdcff', '#2aa5ee'], bolt: ['#fff04a', '#7a5cf0'], fire: ['#ff7a1f', '#ef4a2c'] };   // [子弹, 按钮]
-  for (let i = 0; i < 24; i++) bolts.setColorAt(i, new THREE.Color(GUN.star[0]));
+  for (let i = 0; i < SHOTS; i++) bolts.setColorAt(i, new THREE.Color(GUN.star[0]));
 
   // 冰块、火苗、闪电：都是一次画很多个，僵尸再多也不卡
   const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; };
@@ -78,7 +79,7 @@
   for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 3.4) * 0.09 * y); }
   const flameGeo = new M.Batch().add(tongue, ['#fff04a', '#f01c00']).add(tongue, ['#ffd22e', '#ff5a0a'], [0.2, 0, 0.05], [0, 2, -0.25], 0.62).add(tongue, ['#ffd22e', '#ff5a0a'], [-0.18, 0, 0.05], [0, 4, 0.25], 0.55).geometry();
   const flameM = many(flameGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), view.length * 7);
-  const SEG = 360, segGeo = new THREE.BoxGeometry(1, 1, 1);
+  const SEG = 800, segGeo = new THREE.BoxGeometry(1, 1, 1);
   const glowM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#5b54ff', transparent: true, opacity: 0.6, depthWrite: false }), SEG);
   const coreM = many(segGeo, new THREE.MeshBasicMaterial({ color: '#fff98a', transparent: true, depthWrite: false }), SEG);
   glowM.renderOrder = 3; coreM.renderOrder = 4;   // 亮芯画在外圈光的上面
@@ -162,7 +163,7 @@
   }
 
   // ---------- 声音（全部现场合成，没有音频文件） ----------
-  let ac, wind, windF, noiseBuf;
+  let ac, wind, windF, noiseBuf, palShot = 0;
   function audioOn() {
     try {
       if (!ac) {
@@ -193,12 +194,17 @@
   const SFX = {
     takeoff: () => tone(300, 900, 0.28, 'triangle', 0.14), land: () => tone(210, 90, 0.12, 'sine', 0.16), perch: () => { tone(520, 520, 0.1, 'triangle', 0.12); tone(780, 780, 0.16, 'triangle', 0.12, 0.09); },
     shoot: e => {
+      if (e.pal) {   // 帮手的枪声小一点，也别全挤在一起
+        if (!ac || ac.currentTime - palShot < 0.06) return;
+        palShot = ac.currentTime; tone(e.how === 'ice' ? 1900 : e.how === 'bolt' ? 1400 : e.how === 'fire' ? 500 : 1300, e.how === 'ice' ? 2500 : 380, 0.08, 'triangle', 0.03); return;
+      }
       if (e.how === 'ice') { tone(1500, 2300, 0.12, 'triangle', 0.07); tone(2100, 1500, 0.14, 'sine', 0.05, 0.05); }
       else if (e.how === 'bolt') { noise(5200, 700, 0.3, 0.16, 'highpass'); tone(1700, 90, 0.22, 'sawtooth', 0.05); }
       else if (e.how === 'fire') noise(420, 1500, 0.3, 0.24);
       else tone(1100, 320, 0.13, 'square', 0.045);
     },
     hit: e => { if (e.how === 'ice') [1800, 2400, 3000].forEach((f, i) => tone(f, f, 0.09, 'sine', 0.05, i * 0.04)); else if (e.how === 'fire') noise(300, 900, 0.5, 0.2); },
+    join: () => [660, 990].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.12, i * 0.08)),
     pick: () => { tone(600, 900, 0.09, 'triangle', 0.12); },
     pop: e => { if (e.how === 'ice') { noise(3500, 6000, 0.22, 0.2, 'highpass'); tone(2600, 1500, 0.15, 'triangle', 0.07); } tone(260, 700, 0.12, 'triangle', 0.13); tone(900, 1300, 0.12, 'sine', 0.08, 0.1); },
     cure: () => [523, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.13, i * 0.08)),
@@ -286,7 +292,7 @@
   // ---------- 界面 ----------
   function rules() {
     const go = '<svg><use href="#i-arrow"/></svg>', img = n => `<img src="${pics[n]}" alt="">`;
-    const pic = [img('fly'), img('kidz') + go + img('kid'), img('aim') + '<span class="els">' + ['ice', 'bolt', 'fire'].map(n => `<svg style="color:${GUN[n][1]}"><use href="#i-${n}"/></svg>`).join('') + '</span>', `<svg class="w cloud"><use href="#${map === 'sea' ? 'i-whale' : 'i-cloud'}"/></svg>`];
+    const pic = [img('fly'), img('kid') + img('kidz') + go + img('pal'), img('aim') + '<span class="els">' + ['ice', 'bolt', 'fire'].map(n => `<svg style="color:${GUN[n][1]}"><use href="#i-${n}"/></svg>`).join('') + '</span>', `<svg class="w cloud"><use href="#${map === 'sea' ? 'i-whale' : 'i-cloud'}"/></svg>`];
     const html = pic.map((p, i) => `<div class="rule${i === 1 ? ' two' : ''}"><div class="pic">${p}</div><span>${T('r' + (i + 1))}</span></div>`).join('');
     document.querySelectorAll('.rules').forEach(e => { e.innerHTML = html; });
   }
@@ -317,8 +323,10 @@
     if (shown.z !== game.zombies) { const b = $('zn'); b.textContent = game.zombies; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
     if (shown.s !== game.saved) $('sn').textContent = game.saved;
     if (shown.k !== game.kills) $('kn').textContent = game.kills;
+    const t = game.team.length;
+    if (shown.t !== t) { $('tm').hidden = !t; $('tmn').textContent = t; }
     if (shown.e !== e) flyB.style.setProperty('--e', e);
-    shown = { sec, z: game.zombies, s: game.saved, k: game.kills, e };
+    shown = { sec, z: game.zombies, s: game.saved, k: game.kills, e, t };
   }
 
   // ---------- 流程 ----------
@@ -327,9 +335,9 @@
     game = Sim.createGame(); shown = {}; arcs = [];
     for (const c of game.chars) c.phase = Math.random() * 6;
   }
-  let tipDone = false, perchTips = 0;
+  let tipDone = false, perchTips = 0, palTip = false;
   function begin() {
-    audioOn(); release(); newGame(); hud();
+    audioOn(); release(); newGame(); hud(); palTip = false;
     document.body.className = document.body.className.replace(/\b(menu|help)\b/g, '').trim();
     $('end').hidden = $('paused').hidden = true;
     state = 'count'; countT = 0; countN = 4; snap = true;
@@ -340,7 +348,7 @@
   function finish() {
     $('endFace').src = pics.fly;
     $('endTitle').textContent = T(game.allSaved ? 'winAll' : 'win');
-    $('endText').textContent = T('winText')(game.saved, game.kills);
+    $('endText').textContent = T('winText')(game.saved, game.kills, game.team.length);
     $('end').hidden = false; $('banner').className = '';
   }
   function setMap(id) {
@@ -385,6 +393,7 @@
     if (ev.type === 'land') puff(c.x, 0.1, c.z, '#e8e0ea', 8, { speed: 2.2, up: 0.4, g: 0, size: 0.11, life: 0.4 });
     if (ev.type === 'perch') puff(c.x, c.y + 0.1, c.z, ['#ffe45a', '#ffffff'], 10, { speed: 2.4, up: 1, g: 2, size: 0.1, life: 0.5 });
     if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
+    if (ev.type === 'join') puff(c.x, 1.3, c.z, ['#6fd0ff', '#ffe45a', '#ffffff'], 16, { speed: 2.2, up: 2.6, size: 0.11, life: 0.7 });
     if (ev.type === 'bolt') arcs.push({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
     if (ev.type === 'hit' && ev.how === 'ice') puff(c.x, 1.2, c.z, ['#ffffff', '#bdeaff', '#7fdcff'], 12, { speed: 2.4, up: 1.6, size: 0.11 });
     if (ev.type === 'thaw') puff(c.x, 0.6, c.z, ['#7fdcff', '#d6f6ff'], 10, { speed: 1.6, up: 1, size: 0.1 });
@@ -397,6 +406,7 @@
     if (ev.type === 'spawn') puff(c.x, 0.4, c.z, ['#7bdc3a', '#4d9c2c'], 10, { speed: 1.6, up: 2, size: 0.13 });
     if (quiet) return;
     if (ev.type === 'horde') banner(T('horde'), 2200, 'warn');
+    if ((ev.type === 'join' || ev.type === 'cure') && !palTip) { palTip = true; banner(T('pal'), 1700); }
     if (ev.type === 'perch' && perchTips < 2) { perchTips++; banner(T('perch'), 1300); }
     if (ev.type === 'win') { state = 'end'; endT = 0; release(); }
   }
@@ -414,11 +424,11 @@
       r.root.visible = c.kind !== 'gone' || c.die > 0;
       if (!r.root.visible) { v.bang.visible = false; continue; }
       const fx = undead ? c.fx : null, sp = fx === 'ice' ? 0 : Math.hypot(c.vx, c.vz);
-      if (undead) M.tint(r, fx);
+      if (undead) M.tint(r, fx); else if (!isP) r.gear(c.team);
       if (fx !== 'ice') c.phase += dt * (undead ? 2.2 + sp * 2.1 : 2 + sp * 2.7) * (sp > 0.15 || undead ? 1 : 0);
       c.air = (c.air || 0) + ((c.ground ? 0 : 1) - (c.air || 0)) * (1 - Math.exp(-9 * dt));
       r.root.position.set(c.x, c.y, c.z); r.root.rotation.y = c.face;
-      if (fx !== 'ice') M.pose(r, undead ? 'zombie' : 'kid', clockT + (c.look + 2) * 1.7, dt, { phase: c.phase, speed: sp, air: undead ? 0 : c.air, reach: c.reach || fx === 'fire' || fx === 'bolt', scared: c.alarm > 0.3, wave: isP && (state === 'count' || state === 'end'), aim: isP && c.aim > 0, aimY: c.aimY });
+      if (fx !== 'ice') M.pose(r, undead ? 'zombie' : 'kid', clockT + (c.look + 2) * 1.7, dt, { phase: c.phase, speed: sp, air: undead ? 0 : c.air, reach: c.reach || fx === 'fire' || fx === 'bolt', scared: c.alarm > 0.3, wave: (isP && state === 'count') || ((isP || c.team) && state === 'end'), aim: c.aim > 0, aimY: c.aimY });
       let s = 1;
       if (fx === 'ice') {   // 快化开的时候会抖
         const k = c.fxT < 1 ? Math.sin(clockT * 45) * 0.05 : 0, up = Math.min(1, (Sim.GUNS[1].hold - c.fxT) * 7);
@@ -452,11 +462,12 @@
         if (h !== null) { spot.position.set(c.x, h + 0.06, c.z); spot.material.color.set(h > 0.1 ? '#ffd22e' : '#4cc4ff'); spot.scale.setScalar(1 + Math.min(0.5, (c.y - h) * 0.05)); }
         if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, ['#bff0ff', '#6fd0ff', '#ffffff'], 1, map === 'sea' ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
       } else {
+        if (c.team && !c.ground && Math.random() < dt * 7) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
         const b = v.bang; b.visible = c.kind === 'kid' && c.alarm > 0.25;
         if (b.visible) { b.position.set(c.x, 2.75 + Math.sin(clockT * 9 + c.look) * 0.08, c.z); b.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); }
       }
     }
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < SHOTS; i++) {
       const s = game.shots[i];
       if (s) { aimAt.position.set(s.x, s.y, s.z); aimAt.lookAt(s.x + s.dx, s.y + s.dy, s.z + s.dz); const id = s.g.id;
         if (id === 'fire') aimAt.scale.set(0.24, 0.24, 0.34); else if (id === 'ice') aimAt.scale.set(0.17, 0.17, 0.4); else aimAt.scale.set(0.13, 0.13, 0.42);

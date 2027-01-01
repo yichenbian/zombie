@@ -2,13 +2,11 @@
 (function (root) {
   const CFG = {
     time: 150,            // 一局多少秒
-    kids: 14,             // 小朋友人数
-    extra: 8,             // 场上最多再多几个外来的僵尸（含第一个）
+    kids: 28,             // 小朋友人数
+    extra: 22,            // 场上最多再多几个外来的僵尸（含第一个）
     playerSpeed: 5.2,
     flySpeed: 7,
     flyHeight: 18,        // 最高能飞多高
-    rise: 7.5,            // 按住时往上飞的速度
-    fall: 5,              // 松手后往下落的速度
     reach: 1.3,           // 僵尸伸手能碰到多高
     safe: 4,              // 刚变回来的小朋友，几秒内不会又被抓
     shotRange: 17,
@@ -20,8 +18,17 @@
     kidBreath: 1.1,       // 一口气能跑多久（秒，另加随机）
     fan: 0.8,             // 越小，僵尸越爱追玩家
     horde: 12,            // 这么多僵尸时，提醒“僵尸大军”
-    touch: 1.0
+    touch: 1.0,
+    palSpeed: 11,         // 帮手跟上你的最快速度
+    palRange: 10          // 帮手能打多远（比你近，留一些给你打）
   };
+  // 帮手围在你身边的位置：左、右、后面，一圈一圈往外站。正前面空着，镜头才看得到你
+  const RING = [];
+  for (const [r, n, half] of [[1.4, 5, 105], [2.5, 8, 118], [3.7, 12, 124]]) {
+    const q = [];
+    for (let i = 0; i < n; i++) { const a = (i / (n - 1) * 2 - 1) * half * Math.PI / 180; q.push([Math.sin(a) * r, -Math.cos(a) * r, Math.abs(a)]); }
+    RING.push(...q.sort((a, b) => b[2] - a[2]));
+  }
   // 四种枪。gap 是两枪之间隔多久（秒）
   const GUNS = [
     { id: 'star', gap: 0.28 },                              // 普通：一枪就消失
@@ -29,98 +36,16 @@
     { id: 'bolt', gap: 0.55, hold: 0.75, jump: 5.5, more: 3 }, // 闪电：马上打中，再跳到旁边 more 个
     { id: 'fire', gap: 0.38, hold: 1.7, area: 1.25 }        // 火：烧 hold 秒，碰到别的僵尸会传过去
   ];
-  const FIELD = { x0: -21.5, x1: 21.5, z0: -11, z1: 13.2 };
+  const FIELD = { x0: -43, x1: 43, z0: -11, z1: 37.4 };   // 能走的范围
+  const SKY = { x0: -50, x1: 50, z0: -23.4, z1: 38.2 };    // 飞起来以后能到的范围
 
-  const MAPS = {};
-
-  // ---------- 学校 ----------
-  {
-  // 障碍物：圆形 {x,z,r,h} 或方形 {x,z,w,d,h}。画面按同一份数据摆放。
-  const OBST = [
-    { type: 'planter', x: -8, z: 4, r: 1.7, h: 1.3 },
-    { type: 'planter', x: 3.5, z: -4.5, r: 1.7, h: 1.3 },
-    { type: 'tower', x: -16.5, z: 4, w: 2.6, d: 2.6, h: 3.2 },
-    { type: 'slide', x: -16.5, z: 6.6, w: 1.2, d: 2.8, h: 1.6 },
-    { type: 'goal', x: -20.6, z: -3, w: 2, d: 6.4, h: 2.4 },
-    { type: 'hoop', x: 15, z: -10.2, r: 0.55, h: 3.2 },
-    { type: 'bench', x: -10.5, z: -10.4, w: 3.4, d: 1, h: 0.58 },
-    { type: 'bench', x: 7, z: -10.4, w: 3.4, d: 1, h: 0.58 },
-    { type: 'bench', x: 13.5, z: 7.5, w: 3.4, d: 1, h: 0.58 },
-    { type: 'bench', x: -16, z: 10, w: 3.4, d: 1, h: 0.58 }
-  ];
-
-  // 树 [x, z, 大小]
-  const TREES = [[-25.5, -11, 1.25], [-26, -4.5, 1.1], [-26.5, 2.5, 1.25], [-25.8, 9, 1.05], [25.8, -11, 1.25], [26.6, -5, 1.1], [27, 1, 1.0], [-8.2, -14.6, 0.85], [20, -14.6, 0.9], [-19, -14.8, 0.9]];
-  const CLOUDS = [[-11, 12, -3], [9, 13.5, -5], [-1, 15.5, -9], [19, 11, 4]];   // [x, 高度, z]
-
-  // 可以停的地方：飞到上面松手，就会站住。slope 是斜屋顶的坡度
-  const PERCH = [
-    { name: 'roof', x: 0, z: -20.4, w: 46.6, d: 6.6, top: 7.27 },
-    { name: 'gable', x: 0, z: -16.8, w: 14, d: 3.1, top: 10.9, slope: 0.405 },
-    { name: 'canopy', x: 0, z: -14.85, w: 7.6, d: 1.5, top: 4.36 },
-    { name: 'house', x: 29.4, z: 9.5, w: 8.6, d: 9.6, top: 3.72 },
-    { name: 'board', x: 15, z: -9.65, w: 3, d: 0.8, top: 5.42 },
-    { name: 'rim', x: 15, z: -8.95, w: 1.2, d: 1.1, top: 3.86 },
-    { name: 'goal', x: -20.2, z: -3, w: 1.4, d: 6.4, top: 2.48 },
-    { name: 'tower', x: -16.5, z: 4, w: 2.8, d: 2.8, top: 3.22 },
-    ...OBST.filter(o => o.type === 'bench').map(o => ({ name: 'bench', x: o.x, z: o.z, w: 3.2, d: 0.9, top: 0.6 })),
-    ...OBST.filter(o => o.type === 'planter').map(o => ({ name: 'planter', x: o.x, z: o.z, w: 1.8, d: 1.8, top: 1.45 })),
-    ...TREES.map(t => ({ name: 'tree', x: t[0] + 0.3 * t[2], z: t[1], w: 2 * t[2], d: 1.8 * t[2], top: 6.35 * t[2] })),
-    ...CLOUDS.map(c => ({ name: 'cloud', x: c[0], z: c[2], w: 4.2, d: 2.4, top: c[1] }))
-  ];
-  // 实心的楼，不能穿过去
-  const SOLID = [{ x: 0, z: -20.4, w: 46, d: 6, h: 7.2 }, { x: 0, z: -16.8, w: 12, d: 2.4, h: 8.2 }, { x: 29.4, z: 9.5, w: 8, d: 9, h: 3.6 }];
-  const STOPS = [[0, 5, 0], [15, -9.3, 5.42], [8, 6, 0], [9, -5, 13.5], [0, -15, 4.36], [-8, 8, 0], [-16.5, 4, 3.22], [-6, -20, 7.27]];   // 演示时飞去哪些地方 [x, z, 高度]
-  MAPS.school = { OBST, TREES, CLOUDS, PERCH, SOLID, STOPS, rise: CFG.rise, fall: CFG.fall };
-  }
-
-  // ---------- 海底 ----------
-  {
-  const OBST = [
-    { type: 'coral', x: -8, z: 4, r: 1.7, h: 1.3 },
-    { type: 'coral', x: 3.5, z: -4.5, r: 1.7, h: 1.3 },
-    { type: 'tower', x: -16.5, z: 4.5, w: 2.6, d: 2.6, h: 3.2 },
-    { type: 'column', x: -19.6, z: -5.5, r: 0.75, h: 4.3 },
-    { type: 'column', x: -15.2, z: -5.5, r: 0.75, h: 4.3 },
-    { type: 'stump', x: -12, z: -9.2, r: 0.8, h: 1.9 },
-    { type: 'chest', x: 14.5, z: -5.5, w: 2.6, d: 1.7, h: 1.3 },
-    { type: 'clam', x: 13, z: 6.5, r: 1.6, h: 0.75 },
-    { type: 'table', x: 8.5, z: -9.6, r: 1.1, h: 1.1 },
-    { type: 'table', x: 19, z: 10.5, r: 1.1, h: 1.1 },
-    { type: 'table', x: -13.5, z: 10.8, r: 1.1, h: 1.1 }
-  ];
-  const ROCKS = [[-25.6, -10, 2, 5.5], [-26, -2, 1.8, 7], [-26.2, 7, 2.2, 4.6], [26, -9, 2, 6.6], [26.4, -1, 1.8, 4.8]];   // [x, z, 粗细, 高度]
-  const FLOAT = { whale: [-11, 12, -3], turtle: [9, 13.5, -5], jelly: [[-1, 15.5, -9], [19, 11, 4]] };   // [x, 高度, z]
-  const SHIP = { x: -4, z: -17.6 }, SUB = { x: 17.5, z: -16.6 };
-  const PERCH = [
-    { name: 'deck', x: SHIP.x + 2, z: SHIP.z, w: 15, d: 4.6, top: 4.7 },
-    { name: 'castle', x: SHIP.x - 9.3, z: SHIP.z, w: 5.4, d: 5.4, top: 7.7 },
-    { name: 'nest', x: SHIP.x + 1.5, z: SHIP.z, w: 1.9, d: 1.9, top: 11.2 },
-    { name: 'sub', x: SUB.x, z: SUB.z, w: 6.4, d: 1.8, top: 4.2 },
-    { name: 'hatch', x: SUB.x - 0.4, z: SUB.z, w: 2, d: 1.5, top: 5.9 },
-    { name: 'temple', x: -17.4, z: -5.5, w: 6.4, d: 1.7, top: 5.2 },
-    { name: 'stump', x: -12, z: -9.2, w: 1.3, d: 1.3, top: 1.95 },
-    { name: 'tower', x: -16.5, z: 4.5, w: 2.6, d: 2.6, top: 3.22 },
-    { name: 'chest', x: 14.5, z: -5.5, w: 2.2, d: 1.3, top: 1.45 },
-    { name: 'clam', x: 13, z: 6.6, w: 2, d: 1.6, top: 0.82 },
-    { name: 'ledge', x: 29.4, z: 9.5, w: 8, d: 9, top: 3.7 },
-    ...OBST.filter(o => o.type === 'coral').map(o => ({ name: 'coral', x: o.x, z: o.z, w: 1.8, d: 1.8, top: 1.45 })),
-    ...OBST.filter(o => o.type === 'table').map(o => ({ name: 'table', x: o.x, z: o.z, w: 2.2, d: 2.2, top: 1.2 })),
-    ...ROCKS.map(k => ({ name: 'rock', x: k[0], z: k[1], w: k[2] * 1.3, d: k[2] * 1.3, top: k[3] })),
-    { name: 'whale', x: FLOAT.whale[0], z: FLOAT.whale[2], w: 4.6, d: 1.9, top: FLOAT.whale[1] },
-    { name: 'turtle', x: FLOAT.turtle[0], z: FLOAT.turtle[2], w: 2.4, d: 1.9, top: FLOAT.turtle[1] },
-    ...FLOAT.jelly.map(c => ({ name: 'jelly', x: c[0], z: c[2], w: 2.2, d: 2.2, top: c[1] }))
-  ];
-  const SOLID = [{ x: SHIP.x + 0.5, z: SHIP.z, w: 23, d: 5.4, h: 4.6 }, { x: SHIP.x - 9.3, z: SHIP.z, w: 5.2, d: 5.4, h: 7.6 }, { x: SUB.x, z: SUB.z, w: 9, d: 3.4, h: 3.9 }, { x: 29.4, z: 9.5, w: 8, d: 9, h: 3.6 }];
-  const STOPS = [[0, 5, 0], [-1, -17.6, 4.7], [8, 6, 0], [9, -5, 13.5], [17.5, -16.6, 4.2], [-8, 8, 0], [-16.5, 4.5, 3.22], [-11, -3, 12]];
-  MAPS.sea = { OBST, ROCKS, FLOAT, SHIP, SUB, PERCH, SOLID, STOPS, rise: 6.8, fall: 4 };   // 水里慢悠悠的
-  }
+  // 每张地图的数据在 map-*.js 里
+  const MAPS = typeof module !== 'undefined' ? { school: require('./map-school.js'), sea: require('./map-sea.js') } : root.MapData;
 
   // 现在用哪张地图
   let MAP, OBST, PERCH, SOLID;
   function use(id) { MAP = MAPS[id]; ({ OBST, PERCH, SOLID } = MAP); }
   use('school');
-  const SKY = { x0: -28, x1: 33, z0: -23.4, z1: 14 };      // 飞起来以后能到的范围
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const hyp = Math.hypot;
@@ -150,7 +75,7 @@
   function createGame(rand = Math.random) {
     const G = {
       time: CFG.time, t: 0, saved: 0, kills: 0, shots: [], cool: 0, gun: 0, nextZombie: 7,
-      over: null, horde: false, events: [], chars: [], player: null,
+      over: null, horde: false, events: [], chars: [], player: null, team: [],
       ball: { x: 11, z: 1.5, vx: 0, vz: 0 }
     };
     const emit = (type, data) => G.events.push(Object.assign({ type }, data));
@@ -159,7 +84,7 @@
       OBST.every(o => awayFrom(o, x, z).d > 0.8) && G.chars.every(c => hyp(c.x - x, c.z - z) > gap);
     const add = (kind, look, x, z) => {
       const c = { kind, look, x, z, y: 0, vx: 0, vz: 0, vy: 0, face: 0, turn: 0, stun: 0, alarm: 0,
-        breath: 0.6 + rand() * 1.8, tired: 0, wx: x, wz: z, wt: 0, target: null, think: rand() * 0.4, fan: false, ground: true, airT: 0, aim: 0, aimY: 0, die: 0, safe: 0, fx: null, fxT: 0, run: 0, side: rand() < 0.5 ? -1 : 1 };
+        breath: 0.6 + rand() * 1.8, tired: 0, wx: x, wz: z, wt: 0, target: null, think: rand() * 0.4, fan: false, ground: true, airT: 0, aim: 0, aimY: 0, die: 0, safe: 0, fx: null, fxT: 0, run: 0, team: false, fire: 0, side: rand() < 0.5 ? -1 : 1 };
       G.chars.push(c);
       return c;
     };
@@ -284,13 +209,13 @@
       if (g.id === 'ice') for (const o of zs) if (o.kind === 'zombie' && !o.fx && hyp(o.x - z.x, o.z - z.z) < g.area) affect(o, g);
     }
     // 闪电从枪口打到第一个，再一个一个跳过去
-    function lightning(p, a, first, g, zs) {
+    function lightning(p, a, first, g, zs, more) {
       const pts = [[p.x + a.dx * 0.9, p.y + 0.95 + a.dy * 0.9, p.z + a.dz * 0.9]];
       if (!first) pts.push([p.x + a.dx * 7, Math.max(0.1, p.y + 0.95), p.z + a.dz * 7]);
       for (let z = first, n = 0; z; n++) {
         pts.push([z.x, 1.1, z.z]); hit(z, g, zs);
         let next = null, nd = g.jump;
-        if (n < g.more) for (const o of zs) {
+        if (n < more) for (const o of zs) {
           const d = hyp(o.x - z.x, o.z - z.z);
           if (o.kind === 'zombie' && !doomed(o) && d < nd) { nd = d; next = o; }
         }
@@ -300,24 +225,28 @@
     }
 
     // 开枪：自动瞄准最近的僵尸，优先打面朝的方向
-    function shoot(p, zs) {
-      const g = GUNS[G.gun];
+    // pal 是帮手：打得近一点，尽量不和别人打同一个
+    let claimed = new Set();
+    function shoot(p, zs, pal) {
+      const g = GUNS[G.gun], range = pal ? CFG.palRange : CFG.shotRange;
+      if (!pal) claimed = new Set();
       const hx = Math.sin(p.face), hz = Math.cos(p.face);
       let best = null, bs = 1e9;
       for (const z of zs) {
         if (doomed(z)) continue;
         const dx = z.x - p.x, dz = z.z - p.z, dy = 1 - (p.y + 0.95), flat = hyp(dx, dz) || 0.01, d = hyp(flat, dy);
-        if (flat > CFG.shotRange || d > CFG.shotRange + 8) continue;
-        const score = d * (1.4 - 0.4 * (dx * hx + dz * hz) / flat) * (g.id === 'ice' && z.fx ? 4 : 1);   // 冰枪先冻还没冻住的
+        if (flat > range || d > range + 8) continue;
+        const score = d * (1.4 - 0.4 * (dx * hx + dz * hz) / flat) * (g.id === 'ice' && z.fx ? 4 : 1) * (pal && claimed.has(z) ? 3 : 1);   // 冰枪先冻还没冻住的
         if (score < bs) { bs = score; best = { dx: dx / d, dy: dy / d, dz: dz / d, flat, z }; }
       }
+      if (best) claimed.add(best.z);
       const a = best || { dx: hx, dy: 0, dz: hz };
       if (best && best.flat > 0.2) p.face = Math.atan2(a.dx, a.dz);
       p.aim = 0.4; p.aimY = Math.asin(a.dy);
-      if (g.id === 'bolt') lightning(p, a, best && best.z, g, zs);
+      if (g.id === 'bolt') lightning(p, a, best && best.z, g, zs, pal ? 0 : g.more);
       else G.shots.push({ g, x: p.x + a.dx * 0.5, y: p.y + 0.95, z: p.z + a.dz * 0.5, dx: a.dx, dy: a.dy, dz: a.dz, life: 1.1 });
-      G.cool = g.gap;
-      emit('shoot', { c: p, how: g.id });
+      if (!pal) { G.cool = g.gap; G.team.forEach((c, i) => { c.fire = 0.04 + (i % 7) * 0.03; }); }   // 你一开枪，帮手们跟着“哒哒哒”
+      emit('shoot', { c: p, how: g.id, pal: !!pal });
     }
 
     function updateShots(zs, dt) {
@@ -353,7 +282,7 @@
     function reinforce(alive, dt) {
       G.nextZombie -= dt;
       if (alive === 0) G.nextZombie = Math.min(G.nextZombie, 2);
-      if (G.nextZombie > 0 || alive >= 3 + G.t / 14) return;
+      if (G.nextZombie > 0 || alive >= 3 + G.t / 14 + G.team.length * 0.3) return;   // 帮手越多，来的僵尸也越多
       const slots = G.chars.filter(c => c.kind === 'gone' && c.die <= 0);
       if (!slots.length) return;
       const c = slots[Math.floor(rand() * slots.length)], p = G.player;
@@ -364,8 +293,50 @@
         z = e < 2 ? -9 + rand() * 20 : FIELD.z1 - 0.4;
       } while (hyp(x - p.x, z - p.z) < 8 && ++n < 30);
       Object.assign(c, { kind: 'zombie', x, z, y: 0, vx: 0, vz: 0, stun: 0.7, target: null, think: 0, reach: false, alarm: 0, fx: null, fan: rand() < 0.4 });
-      G.nextZombie = Math.max(1.3, 4.5 - G.t / 40);
+      G.nextZombie = Math.max(1.3, 4.5 - G.t / 40) / (1 + G.team.length * 0.07);
       emit('spawn', { c });
+    }
+
+    // 碰到你的小朋友（或刚变回来的僵尸）成为帮手
+    function join(c) {
+      Object.assign(c, { team: true, alarm: 0, fire: 0, ground: true, airT: 0 });
+      G.team.push(c);
+    }
+    // 帮手跟着你：你走他走，你飞他飞，你停在高处他也停在旁边。被东西挡住就飞过去，不会卡住
+    function updatePal(c, i, zs, dt) {
+      const p = G.player, slot = RING[i % RING.length], low = p.y < 0.1;
+      let tx = p.x + slot[0], tz = p.z + slot[1];
+      if (low && inField(p.x, p.z)) { tx = clamp(tx, FIELD.x0, FIELD.x1); tz = clamp(tz, FIELD.z0, FIELD.z1); }
+      // 位置在墙里或树里就往你身边收一点
+      for (const o of [...OBST, ...SOLID]) for (let n = 0; n < 4 && o.h > p.y + 0.3 && awayFrom(o, tx, tz).d < 0.5; n++) { tx += (p.x - tx) * 0.4; tz += (p.z - tz) * 0.4; }
+      const dx = tx - c.x, dz = tz - c.z, d = hyp(dx, dz), sp = d < 0.15 ? 0 : Math.min(CFG.palSpeed, d * 5), k = 1 - Math.exp(-10 * dt);
+      c.vx += (dx / (d || 1) * sp - c.vx) * k; c.vz += (dz / (d || 1) * sp - c.vz) * k;
+      c.x += c.vx * dt; c.z += c.vz * dt;
+      // 比你高很多的云、屋檐不算，不然他会停在你头顶上不下来
+      let floor = supportAt(c.x, c.z, Math.min(c.y, p.y + 1.2)) || 0, block = false;
+      for (const o of [...OBST, ...SOLID]) {
+        const a = awayFrom(o, c.x, c.z);
+        if (a.d >= 0.45) continue;
+        if (c.y >= o.h - 0.05) { floor = Math.max(floor, o.h); continue; }
+        block = true; c.x += a.nx * (0.45 - a.d); c.z += a.nz * (0.45 - a.d);
+      }
+      let y;
+      if (block && d > 1.2) { y = c.y + 8 * dt; c.vy = 0; }
+      else {
+        // 脚下有和你差不多高的地方、或者你站得不高，就站着；不然就飘在你旁边
+        const stand = p.ground && (p.y < 2 || floor > p.y - 0.8), ty = stand ? floor : p.y + Math.sin(G.t * 2.4 + i * 1.7) * 0.16;
+        c.vy += (clamp((ty - c.y) * 7, -9, 10) - c.vy) * (1 - Math.exp(-12 * dt));
+        y = c.y + c.vy * dt;
+        if (stand && Math.abs(ty - y) < 0.05) { y = ty; c.vy = 0; }
+      }
+      c.y = Math.max(floor, y); c.ground = c.y <= floor + 0.03 && p.ground;
+      c.airT = c.ground ? 0 : c.airT + dt;
+      c.aim = Math.max(0, c.aim - dt);
+      if (c.fire > 0) { c.fire -= dt; if (c.fire <= 0) shoot(c, zs, true); }
+      if (c.aim <= 0) {
+        const want = hyp(c.vx, c.vz) > 0.6 ? Math.atan2(c.vx, c.vz) : p.face;
+        c.face += Math.atan2(Math.sin(want - c.face), Math.cos(want - c.face)) * (1 - Math.exp(-9 * dt));
+      }
     }
 
     function updateKid(c, zs, dt) {
@@ -431,7 +402,7 @@
       G.t += dt;
       G.time = Math.max(0, G.time - dt);
       const p = G.player;
-      const kids = G.chars.filter(c => c.kind === 'kid');
+      const kids = G.chars.filter(c => c.kind === 'kid' && !c.team);   // 帮手不怕僵尸，僵尸也不追
       const zs = G.chars.filter(c => c.kind === 'zombie');
       const f = Math.min(1, (zs.length - 1) / 14);
       const speed = CFG.zombieSlow + (CFG.zombieFast - CFG.zombieSlow) * f * f;
@@ -439,6 +410,7 @@
       updatePlayer(p, input, dt);
       G.cool -= dt;
       if (input.shoot && G.cool <= 0) shoot(p, zs);
+      G.team.forEach((c, i) => updatePal(c, i, zs, dt));
       updateShots(zs, dt);
       const awake = zs.filter(z => z.kind === 'zombie' && !z.fx);   // 冻住、着火的不会抓人，小朋友也不用躲
       for (const c of kids) updateKid(c, awake, dt);
@@ -470,10 +442,12 @@
         // 僵尸碰到玩家：僵尸变回小朋友，玩家永远不会被感染
         if (p.y < CFG.reach && hyp(p.x - z.x, p.z - z.z) < CFG.touch) {
           Object.assign(z, { kind: 'kid', fx: null, safe: CFG.safe, alarm: 0, tired: 0, breath: 2, wt: 0, reach: false, target: null });
-          G.saved++;
+          G.saved++; join(z);
           emit('cure', { c: z });
         }
       }
+      // 小朋友碰到你：变成帮手
+      for (const k of kids) if (k.kind === 'kid' && !k.team && p.y < CFG.reach && hyp(p.x - k.x, p.z - k.z) < CFG.touch) { join(k); emit('join', { c: k }); }
 
       const b = G.ball;
       for (const c of G.chars) {
@@ -514,6 +488,6 @@
     return { x: dx * m, z: dz * m, fly: !landed && h > 0 && p.y < need, shoot: close && Math.sin(G.t * 1.3) > 0.2, gun: (Math.floor(G.t / 5) + 1) % 4 };
   }
 
-  const api = { CFG, GUNS, FIELD, MAPS, use, supportAt, createGame, bot };
+  const api = { CFG, GUNS, FIELD, SKY, MAPS, use, supportAt, createGame, bot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);

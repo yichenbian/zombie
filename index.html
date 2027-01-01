@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=20270101c">
+<link rel="stylesheet" href="style.css?v=20270101d">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
@@ -33,7 +33,7 @@
   <div id="me">
     <img id="avatar" alt="">
     <div class="hearts"><svg class="h"><use href="#i-heart"/></svg><span data-t="saved"></span><b id="sn">0</b><svg class="k"><use href="#i-aim"/></svg><span data-t="popped"></span><b id="kn">0</b></div>
-    <div class="name"><span data-t="you"></span> <b data-t="flyTag"></b></div>
+    <div class="name"><span data-t="you"></span> <b data-t="flyTag"></b><span id="tm" hidden><span data-t="pals"></span> <b id="tmn">0</b></span></div>
   </div>
   <div id="clock"><svg><use href="#i-watch"/></svg><span id="time">02:30</span></div>
   <div id="count"><img id="zface" alt=""><span data-t="zombies"></span><b id="zn">1</b></div>
@@ -85,11 +85,13 @@
 <div id="fail" hidden></div>
 
 <!-- 每次改了 js 或 css，把下面和 style.css 的 v= 都换成新的，不然平板会拿旧文件配新网页 -->
-<script src="vendor/three.min.js?v=20270101c"></script>
-<script src="js/sim.js?v=20270101c"></script>
-<script src="js/models.js?v=20270101c"></script>
-<script src="js/world.js?v=20270101c"></script>
-<script src="js/sea.js?v=20270101c"></script>
-<script src="js/main.js?v=20270101c"></script>
+<script src="vendor/three.min.js?v=20270101d"></script>
+<script src="js/map-school.js?v=20270101d"></script>
+<script src="js/map-sea.js?v=20270101d"></script>
+<script src="js/sim.js?v=20270101d"></script>
+<script src="js/models.js?v=20270101d"></script>
+<script src="js/world.js?v=20270101d"></script>
+<script src="js/sea.js?v=20270101d"></script>
+<script src="js/main.js?v=20270101d"></script>
 </body>
 </html>

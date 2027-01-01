@@ -36,6 +36,22 @@
     }
   }
 
+  // 大地图用：按位置把东西分到一格一格里，每格一个网格，镜头外面的格子就不用画。add 的用法和 Batch 一样
+  class ZoneBatch {
+    constructor(size = 22) { this.size = size; this.cells = new Map(); }
+    add(geo, color, pos = [0, 0, 0], ...rest) {
+      const k = Math.floor(pos[0] / this.size) + ',' + Math.floor(pos[2] / this.size);
+      if (!this.cells.has(k)) this.cells.set(k, new Batch());
+      this.cells.get(k).add(geo, color, pos, ...rest);
+      return this;
+    }
+    meshes(mat, cast = true, receive = true) {
+      const g = new THREE.Group();
+      for (const b of this.cells.values()) { const m = new THREE.Mesh(b.geometry(), mat); m.castShadow = cast; m.receiveShadow = receive; g.add(m); }
+      return g;
+    }
+  }
+
   // 圆角方块
   const rcache = {};
   function rbox(w, h, d, r = 0.05) {
@@ -122,7 +138,7 @@
     { hair: 'spiky', h: '#4a3a2a', bag: '#777777', b: '#4a4038', s: 0 }
   ];
   // 从外面来的僵尸，被你碰到也会变成小朋友
-  for (const [i, c] of [[3, '#3fae9b'], [5, '#ff7d9c'], [7, '#ffb545'], [2, '#6db7ff'], [10, '#5fb95a'], [6, '#a583e0'], [12, '#ef6a4c']]) LOOKS.push(Object.assign({}, LOOKS[i], { bag: c, s: (LOOKS[i].s + 1) % 4 }));
+  for (const [i, c] of [[3, '#3fae9b'], [5, '#ff7d9c'], [7, '#ffb545'], [2, '#6db7ff'], [10, '#5fb95a'], [6, '#a583e0'], [12, '#ef6a4c'], [0, '#6db7ff'], [1, '#ffb545'], [11, '#5fb95a'], [8, '#3fae9b']]) LOOKS.push(Object.assign({}, LOOKS[i], { bag: c, s: (LOOKS[i].s + 1) % 4 }));
   const HERO = { hair: 'spiky', h: '#6b3a20', bag: '#2f62c4', b: '#24427f', s: 0, hero: true };
 
   function hairInto(b, L, col, dark) {
@@ -253,11 +269,6 @@
     l.add(G.sph, L.hero && !undead ? '#2f6fd8' : mix(shoe, '#000000', 0.4), [0, -0.5, 0.05], [0, 0, 0], [0.128, 0.045, 0.195]);
     out.leg = l.geometry();
 
-    if (L.hero && !undead) {
-      const w = new Batch();
-      for (let i = 0; i < 4; i++) w.add(G.sph, ['#7fd4ff', '#ffffff'], [0.24 + i * 0.13, 0.1 - i * 0.075, -0.02 * i], [0, 0, 0.55 - i * 0.35], [0.3 - i * 0.03, 0.085, 0.035]);
-      out.wing = w.geometry();
-    }
     return out;
   }
 
@@ -279,6 +290,19 @@
     for (const p of r.tilt.children) { p.children[0].material = FX[fx] || MAT.zombie; p.children[1].material = FXHULL[fx] || MAT.zombieHull; }
   }
 
+  let gearP;
+  function gearParts() {
+    if (gearP) return gearP;
+    const b = new Batch(), w = new Batch();
+    b.add(rbox(0.15, 0.42, 0.17, 0.05), ['#ff7a1f', '#ffb13d'], [0, -0.56, 0.05]);
+    b.add(rbox(0.11, 0.15, 0.24, 0.04), '#2f62c4', [0, -0.42, -0.07]);
+    b.add(G.cyl, '#2f62c4', [0, -0.84, 0.05], [0, 0, 0], [0.06, 0.18, 0.06]);
+    b.add(G.cyl, '#ffe45a', [0, -0.95, 0.05], [0, 0, 0], [0.095, 0.06, 0.095]);
+    for (let i = 0; i < 4; i++) w.add(G.sph, ['#7fd4ff', '#ffffff'], [0.24 + i * 0.13, 0.1 - i * 0.075, -0.02 * i], [0, 0, 0.55 - i * 0.35], [0.3 - i * 0.03, 0.085, 0.035]);
+    // 翅膀有一边是镜像的，背面朝外，所以用双面材质
+    return gearP = { gun: b.geometry(), wing: w.geometry(), gemMat: new THREE.MeshBasicMaterial({ color: '#ffd22e' }), wingMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) };
+  }
+
   function rig(L, undead) {
     const g = buildGeo(L, undead), mat = undead ? MAT.zombie : L.hero ? MAT.hero : MAT.kid;
     const hull = undead ? MAT.zombieHull : L.hero ? MAT.heroHull : null;
@@ -295,22 +319,22 @@
     r.head = part(g.head, 0, 0.6, 0.02);
     r.armL = part(g.armL, 0.31, 0.47, 0); r.armR = part(g.armR, -0.31, 0.47, 0);
     r.legL = part(g.leg, 0.14, 0, 0); r.legR = part(g.leg, -0.14, 0, 0);
-    if (L.hero) {   // 玩具枪拿在右手上；undead 时没有
-      const b = new Batch();
-      b.add(rbox(0.15, 0.42, 0.17, 0.05), ['#ff7a1f', '#ffb13d'], [0, -0.56, 0.05]);
-      b.add(rbox(0.11, 0.15, 0.24, 0.04), '#2f62c4', [0, -0.42, -0.07]);
-      b.add(G.cyl, '#2f62c4', [0, -0.84, 0.05], [0, 0, 0], [0.06, 0.18, 0.06]);
-      b.add(G.cyl, '#ffe45a', [0, -0.95, 0.05], [0, 0, 0], [0.095, 0.06, 0.095]);
-      const gun = new THREE.Mesh(b.geometry(), mat); gun.castShadow = true; r.armR.add(gun);
-      // 枪上的能量球，换枪时变颜色
-      r.gem = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#ffd22e' }));
-      r.gem.position.set(0, -0.56, 0.17); r.gem.scale.set(0.12, 0.18, 0.12); r.armR.add(r.gem);
-    }
-    if (g.wing) {
-      r.wingL = part(g.wing, 0.1, 0.42, -0.46); r.wingR = part(g.wing, -0.1, 0.42, -0.46); r.wingR.scale.x = -1;
-      // 镜像后背面朝外，换成双面材质
-      const dbl = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-      for (const w of [r.wingL, r.wingR]) { w.children[0].material = dbl; w.remove(w.children[1]); }
+    // 玩具枪拿在右手上，背上有小翅膀。小朋友当了帮手才亮出来（gear）
+    if (!undead) {
+      const s = gearParts(), gun = new THREE.Mesh(s.gun, MAT.hero);
+      r.gem = new THREE.Mesh(G.sph, s.gemMat);   // 枪上的能量球，换枪时大家一起变颜色
+      r.gem.position.set(0, -0.56, 0.17); r.gem.scale.set(0.12, 0.18, 0.12);
+      r.armR.add(gun, r.gem);
+      const wing = x => { const w = new THREE.Group(); w.position.set(x, 0.42, -0.46); w.add(new THREE.Mesh(s.wing, s.wingMat)); tilt.add(w); return w; };
+      r.wingL = wing(0.1); r.wingR = wing(-0.1); r.wingR.scale.x = -1;
+      gun.castShadow = r.wingL.children[0].castShadow = r.wingR.children[0].castShadow = !!L.hero;
+      const gear = [gun, r.gem, r.wingL, r.wingR];
+      r.gear = on => {
+        if (gear[0].visible === on) return;
+        for (const o of gear) o.visible = on;
+        if (!L.hero) for (const q of [r.armL, r.armR, r.legL, r.legR]) q.children[0].castShadow = !on;   // 帮手很多，手脚的影子省掉，平板更流畅
+      };
+      r.gear(!!L.hero);
     }
     return r;
   }
@@ -358,7 +382,7 @@
     const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20), out = {};
     lights(sc, false);
     for (const p of list) {
-      const r = rig(p.look, p.undead);
+      const r = rig(p.look, p.undead); if (p.pal) r.gear(true);
       pose(r, p.undead ? 'zombie' : 'kid', 0.4, 1, { phase: 0.6, speed: p.fly ? 5 : p.undead ? 2 : 0, air: p.fly ? 1 : 0, aim: p.aim });
       r.root.rotation.y = p.turn; sc.add(r.root);
       if (p.full) { cam.position.set(0, 1.5, 5.9); cam.lookAt(0, 1.05, 0); } else { cam.position.set(0, 1.75, 3.2); cam.lookAt(0, 1.66, 0); }
@@ -384,5 +408,5 @@
     return sun;
   }
 
-  window.Models = { Batch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, LOOKS, HERO, MAT };
+  window.Models = { Batch, ZoneBatch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, LOOKS, HERO, MAT };
 })();

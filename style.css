@@ -25,6 +25,7 @@ button:focus-visible{outline:4px solid #ffd54a;outline-offset:3px}
 .hearts b{font-size:1.3em;font-weight:800;line-height:1;min-width:.7em}
 .name{display:inline-block;padding:0 calc(var(--u)*1.8) 0 calc(var(--u)*2.6);border-radius:0 0 99px 0;margin-top:-3px;font-size:calc(var(--u)*1.75);line-height:1.75}
 .name b{color:#8ed8ff;font-weight:inherit}
+#tm{margin-left:calc(var(--u)*.9)}#tm b{color:#ffcf33;font-weight:800;font-size:1.25em;line-height:1}
 #clock{left:50%;top:calc(var(--u)*1.6 + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:var(--u);border-radius:calc(var(--u)*1.8);padding:0 calc(var(--u)*2) 0 calc(var(--u)*1.2);font-weight:800;font-size:calc(var(--u)*4);line-height:1.5;font-variant-numeric:tabular-nums}
 #clock svg{width:calc(var(--u)*4);height:calc(var(--u)*4.4)}
 #clock.late{background:#c22b3fee}
@@ -91,6 +92,7 @@ body:not(.menu) #start{display:none}
 .wide .rule img{width:clamp(52px,11vmin,96px);height:clamp(52px,11vmin,96px)}
 .wide .pic{min-height:clamp(52px,11vmin,96px)}
 .wide .pic .w{width:clamp(40px,8vmin,66px);height:clamp(40px,8vmin,66px)}
+.two .pic{width:100%;gap:2px}.rules .two .pic img{flex:0 1 auto;min-width:0;width:28%;height:auto}.rules .two .pic svg{flex:none;width:12%}
 @media(max-width:640px){.wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .row{display:flex;gap:14px;align-items:center}
 .big{background:#ffcf33;color:#5a3200;font-weight:800;font-size:clamp(24px,5vmin,42px);line-height:1;padding:.55em 1.5em;border-radius:99px;border:4px solid #fff;box-shadow:0 7px 0 #d98a12,0 14px 24px #1a224055}
