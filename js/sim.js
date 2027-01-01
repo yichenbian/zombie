@@ -105,11 +105,13 @@
     return best;
   }
 
-  function createGame(rand = Math.random) {
+  // n 是几个人玩。两个人时：players[0] 是开房间的，players[1] 是加入的；me 是“这台电脑上的我”
+  function createGame(rand = Math.random, n = 1) {
     const G = {
-      time: CFG.time, t: 0, saved: 0, kills: 0, shots: [], cool: 0, gun: 0, nextZombie: 2.5,
-      over: null, horde: false, events: [], chars: [], player: null, team: [],
-      ball: { x: 11, z: 1.5, vx: 0, vz: 0 }, volley: 0
+      time: CFG.time, t: 0, saved: 0, kills: 0, shots: [], nextZombie: 2.5,
+      over: null, horde: false, events: [], chars: [], players: [], me: 0,
+      ball: { x: 11, z: 1.5, vx: 0, vz: 0 },
+      get player() { return this.players[this.me]; }, get team() { return this.player.pals; }, get gun() { return this.player.gun; }, get cool() { return this.player.cool; }
     };
     const emit = (type, data) => G.events.push(Object.assign({ type }, data));
 
@@ -123,7 +125,11 @@
       G.chars.push(c);
       return c;
     };
-    G.player = add('player', -1, 0, 4);
+    for (let i = 0; i < n; i++) G.players.push(Object.assign(add('player', -1 - i, n > 1 ? i * 3 - 1.5 : 0, 4),
+      { pals: [], gun: 0, cool: 0, volley: 0, claimed: new Set(), spot: new Uint8Array(RING.length), used: new Uint8Array(RING.length) }));   // spot：每个位置现在能不能站，0 还没算，1 能，2 不能；used：有没有帮手占着
+    // 离 c 最近的玩家，和离他多远
+    let nearD = 0;
+    function nearest(c) { let b = null; nearD = 1e9; for (const p of G.players) { const d = hyp(p.x - c.x, p.z - c.z); if (d < nearD) { nearD = d; b = p; } } return b; }
     const first = add('zombie', CFG.kids, -9, -6);
     for (let n = 0; n < 50 && !open(first.x, first.z, 0.6); n++) { first.x = -14 + rand() * 10; first.z = FIELD.z0 + 1 + rand() * 6; }
     first.fan = true;
@@ -244,7 +250,20 @@
         if (!p.ground) { emit(s > 0.1 ? 'perch' : 'land', { c: p }); p.ground = true; }
       } else { p.y = Math.max(0, y); p.ground = false; }
       p.airT = p.ground ? 0 : p.airT + dt;
-      G.perched = p.ground && p.y > 0.1;
+    }
+
+    // 另一台设备上的玩家：他自己算自己走到哪，这里照着摆，中间的空当按速度往前推一点
+    function updateFar(p, at, dt) {
+      const ahead = Math.min(0.15, at.age || 0), x = at.x + at.vx * ahead, y = Math.max(0, at.y + at.vy * ahead), z = at.z + at.vz * ahead;
+      const k = hyp(x - p.x, z - p.z) > 5 ? 1 : 1 - Math.exp(-18 * dt), was = p.ground;
+      p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.z += (z - p.z) * k;
+      p.vx = at.vx; p.vy = at.vy; p.vz = at.vz; p.ground = at.ground;
+      if (at.ground && Math.abs(at.y - p.y) < 0.05) p.y = at.y;
+      p.aim = Math.max(0, p.aim - dt);
+      if (p.aim <= 0) p.face += Math.atan2(Math.sin(at.face - p.face), Math.cos(at.face - p.face)) * k;
+      if (was && !p.ground) emit('takeoff', { c: p });
+      if (!was && p.ground) emit(at.y > 0.1 ? 'perch' : 'land', { c: p });
+      p.airT = p.ground ? 0 : p.airT + dt;
     }
 
     // 僵尸被打没了
@@ -276,15 +295,15 @@
         }
         z = next;
       }
-      emit('bolt', { pts });
+      emit('bolt', { c: p, pts });
     }
 
     // 开枪：自动瞄准最近的僵尸，优先打面朝的方向
-    // pal 是帮手：打得近一点，尽量不和别人打同一个
-    let claimed = new Set();
-    function shoot(p, zs, pal) {
-      const g = GUNS[G.gun], range = pal ? CFG.palRange : CFG.shotRange;
-      if (!pal) claimed = new Set();
+    // pal 是帮手：打得近一点，尽量不和别人打同一个。boss 是带着他的玩家，用一样的枪
+    function shoot(p, zs, boss) {
+      const pal = !!boss, own = boss || p, g = GUNS[own.gun], range = pal ? CFG.palRange : CFG.shotRange;
+      if (!pal) p.claimed.clear();
+      const claimed = own.claimed;
       const hx = Math.sin(p.face), hz = Math.cos(p.face);
       let best = null, bs = 1e9;
       for (const z of zs) {
@@ -300,8 +319,8 @@
       p.aim = 0.4; p.aimY = Math.asin(a.dy);
       if (g.id === 'bolt') lightning(p, a, best && best.z, g, zs, pal ? 0 : g.more);
       else G.shots.push({ g, x: p.x + a.dx * 0.5, y: p.y + 0.95, z: p.z + a.dz * 0.5, dx: a.dx, dy: a.dy, dz: a.dz, life: 1.1 });
-      if (!pal) { G.cool = g.gap; const n = G.team.length, m = Math.min(n, CFG.palGuns); for (let i = 0; i < m; i++) G.team[(G.volley + i) % n].fire = 0.04 + (i % 7) * 0.03; G.volley += m; }   // 你一开枪，帮手们跟着“哒哒哒”
-      emit('shoot', { c: p, how: g.id, pal: !!pal });
+      if (!pal) { p.cool = g.gap; const n = p.pals.length, m = Math.min(n, CFG.palGuns); for (let i = 0; i < m; i++) p.pals[(p.volley + i) % n].fire = 0.04 + (i % 7) * 0.03; p.volley += m; }   // 你一开枪，帮手们跟着“哒哒哒”
+      emit('shoot', { c: p, how: g.id, pal, dx: a.dx, dy: a.dy, dz: a.dz });
     }
 
     function updateShots(zs, dt) {
@@ -337,25 +356,28 @@
 
     // 找一个空地：离 (x,z) r0~r1 米，离你至少 12 米（不会一冒出来就碰到你）
     function place(c, x, z, r0, r1) {
-      const p = G.player;
       for (let n = 0; n < 200; n++) {
         const a = rand() * 6.28, r = r0 + rand() * (r1 - r0), far = n > 60;   // 旁边实在没空地，就满场找
         const cx = far ? FIELD.x0 + 1 + rand() * (FIELD.x1 - FIELD.x0 - 2) : x + Math.sin(a) * r, cz = far ? FIELD.z0 + 1 + rand() * (FIELD.z1 - FIELD.z0 - 2) : z + Math.cos(a) * r;
-        if (cx < FIELD.x0 + 0.5 || cx > FIELD.x1 - 0.5 || cz < FIELD.z0 + 0.5 || cz > FIELD.z1 - 0.5 || hyp(cx - p.x, cz - p.z) < 12 || !open(cx, cz, 0.8)) continue;
+        if (cx < FIELD.x0 + 0.5 || cx > FIELD.x1 - 0.5 || cz < FIELD.z0 + 0.5 || cz > FIELD.z1 - 0.5 || G.players.some(p => hyp(cx - p.x, cz - p.z) < 12) || !open(cx, cz, 0.8)) continue;
         c.x = cx; c.z = cz; return true;
       }
       return false;
     }
     // 时间越久，冒出来的新僵尸越多。大多数在你附近，你去哪儿都有得打；也有一些去追远处的小朋友
     function reinforce(zs, kids, dt) {
-      const p = G.player;
-      let alive = 0, close = 0, spare = 0;
-      for (const z of zs) if (z.kind === 'zombie') { alive++; if (hyp(z.x - p.x, z.z - p.z) < 20) close++; }
+      let p = null, alive = 0, close = 1e9, spare = 0, pals = 0;
+      for (const z of zs) alive += z.kind === 'zombie';
+      for (const q of G.players) {   // 两个人玩：先照顾身边僵尸少的那个
+        let k = 0; pals += q.pals.length;
+        for (const z of zs) if (z.kind === 'zombie' && hyp(z.x - q.x, z.z - q.z) < 20) k++;
+        if (k < close) { close = k; p = q; }
+      }
       G.nextZombie -= dt;
       if (close === 0) G.nextZombie = Math.min(G.nextZombie, 1.5);
       if (G.nextZombie > 0) return;
       const few = close < 2 + G.t / 40;
-      if (!few && alive >= 4 + G.t / 14 + G.team.length * 0.25) return;   // 帮手越多，来的僵尸也越多
+      if (!few && alive >= 4 + G.t / 14 + pals * 0.25 + (G.players.length - 1) * 3) return;   // 帮手越多，来的僵尸也越多
       for (const c of G.chars) spare += c.kind === 'gone' && c.die <= 0;
       if (!spare || CFG.extra - spare >= 4 + G.t / 5.3) return;   // 慢慢放出来，不会一下子就全救完
       let pick = Math.floor(rand() * spare), c;
@@ -363,20 +385,20 @@
       const k = !few && kids.length && rand() < 0.5 ? kids[Math.floor(rand() * kids.length)] : null;
       if (!(k ? place(c, k.x, k.z, 5, 9) : place(c, p.x, p.z, 12, 20))) return;
       Object.assign(c, { kind: 'zombie', y: 0, vx: 0, vz: 0, stun: 0.7, target: null, think: 0, reach: false, alarm: 0, fx: null, full: 0, hug: 0, fan: few || rand() < (k ? 0.3 : 0.6), hunt: !k && (close === 0 || G.t < 12) });   // hunt：直直地来找你
-      G.nextZombie = Math.max(1.3, 4 - G.t / 40) / (1 + G.team.length * 0.05);
+      G.nextZombie = Math.max(1.3, 4 - G.t / 40) / (1 + pals * 0.05);
       emit('spawn', { c });
     }
 
     // 碰到你的小朋友（或刚变回来的僵尸）成为帮手
-    function join(c) {
-      Object.assign(c, { team: true, alarm: 0, fire: 0, ground: true, airT: 0, slot: -1, think: rand() * 0.4 });
-      G.team.push(c);
+    function join(c, p) {
+      Object.assign(c, { team: true, boss: G.players.indexOf(p), alarm: 0, fire: 0, ground: true, airT: 0, slot: -1, think: rand() * 0.4 });
+      p.pals.push(c);
     }
-    // 每个位置现在能不能站（不在墙里、不在操场外面）；0 还没算，1 能，2 不能
-    const spot = new Uint8Array(RING.length), used = new Uint8Array(RING.length);
-    function spotOk(i) {
+    // 这个位置能不能站（不在墙里、不在操场外面）
+    function spotOk(p, i) {
+      const spot = p.spot;
       if (!spot[i]) {
-        const p = G.player, x = p.x + RING[i].x, z = p.z + RING[i].z;
+        const x = p.x + RING[i].x, z = p.z + RING[i].z;
         let ok = p.y > 2.5 || !inField(p.x, p.z) || inField(x, z);
         for (let n = 0; ok && n < BLOCK.length; n++) { const o = BLOCK[n]; ok = o.h <= p.y + 0.3 || !near(o, x, z, 0.6) || awayFrom(o, x, z).d >= 0.6; }
         spot[i] = ok ? 1 : 2;
@@ -384,15 +406,15 @@
       return spot[i] === 1;
     }
     // 一人一个位置。自己的不能站了，或者里面空出更好的，就换
-    function takeSpot(c, dt) {
-      const p = G.player, bad = c.slot < 0 || !spotOk(c.slot);
+    function takeSpot(c, p, dt) {
+      const used = p.used, bad = c.slot < 0 || !spotOk(p, c.slot);
       c.think -= dt;
       if (!bad && c.think > 0) return;
       c.think = 0.4 + rand() * 0.3;
       const max = bad ? 1e9 : RING[c.slot].cost - 0.8;
       let best = -1, bd = 1e9, top = max;
       for (let i = 0; i < RING.length && RING[i].cost < top; i++) {
-        if (used[i] || !spotOk(i)) continue;
+        if (used[i] || !spotOk(p, i)) continue;
         if (best < 0) top = Math.min(max, RING[i].cost + 0.7);   // 差不多好的里面挑最近的
         const d = hyp(p.x + RING[i].x - c.x, p.z + RING[i].z - c.z);
         if (d < bd) { bd = d; best = i; }
@@ -402,9 +424,8 @@
       used[c.slot = best] = 1;
     }
     // 帮手跟着你：你走他走，你飞他飞，你停在高处他也停在旁边。被东西挡住就飞过去，不会卡住
-    function updatePal(c, i, zs, dt) {
-      const p = G.player;
-      takeSpot(c, dt);
+    function updatePal(c, i, p, zs, dt) {
+      takeSpot(c, p, dt);
       const slot = RING[Math.max(0, c.slot)], dx = p.x + slot.x - c.x, dz = p.z + slot.z - c.z, d = hyp(dx, dz), k = 1 - Math.exp(-10 * dt);
       let vx = d < 0.1 ? 0 : dx * 5, vz = d < 0.1 ? 0 : dz * 5;
       vx += p.vx * 0.6; vz += p.vz * 0.6;   // 你在动就一起动，不会落后太多挡住你
@@ -413,7 +434,7 @@
       c.x += c.vx * dt; c.z += c.vz * dt;
       // 换位置时别从别人身上穿过去
       for (let j = 0; j < i; j++) {
-        const o = G.team[j], ex = c.x - o.x, ez = c.z - o.z;
+        const o = p.pals[j], ex = c.x - o.x, ez = c.z - o.z;
         if (ex > 0.7 || ex < -0.7 || ez > 0.7 || ez < -0.7 || Math.abs(c.y - o.y) > 1.2) continue;
         const e = hyp(ex, ez);
         if (e >= 0.7) continue;
@@ -441,7 +462,7 @@
       c.y = Math.max(floor, y); c.ground = c.y <= floor + 0.03 && p.ground;
       c.airT = c.ground ? 0 : c.airT + dt;
       c.aim = Math.max(0, c.aim - dt);
-      if (c.fire > 0) { c.fire -= dt; if (c.fire <= 0) shoot(c, zs, true); }
+      if (c.fire > 0) { c.fire -= dt; if (c.fire <= 0) shoot(c, zs, p); }
       if (c.aim <= 0) {
         const want = hyp(c.vx, c.vz) > 0.6 ? Math.atan2(c.vx, c.vz) : p.face;
         c.face += Math.atan2(Math.sin(want - c.face), Math.cos(want - c.face)) * (1 - Math.exp(-9 * dt));
@@ -481,11 +502,10 @@
 
     function updateZombie(c, kids, zs, speed, dt) {
       if (c.stun > 0) { c.stun -= dt; walk(c, 0, 0, 0, dt, 5); return; }
-      const p = G.player;
       c.think -= dt; c.full -= dt;
       if (c.think <= 0 || !c.target || c.target.kind === 'zombie' || c.target.kind === 'gone') {
         c.think = 0.4 + rand() * 0.3;
-        let best = p, bd = hyp(p.x - c.x, p.z - c.z) * (c.hunt ? 0.25 : c.fan ? CFG.fan : 1.25);
+        let best = nearest(c), bd = nearD * (c.hunt ? 0.25 : c.fan ? CFG.fan : 1.25);
         if (c.full <= 0 && zs.length < CFG.most) for (const k of kids) {
           const d = hyp(k.x - c.x, k.z - c.z);
           if (k.safe <= 0 && d < bd) { bd = d; best = k; }
@@ -494,10 +514,11 @@
       }
       let tx = c.target.x, tz = c.target.z;
       // 僵尸大军：一部分会提前堵到你前面
-      if (c.target === p && !p.ground && c.side > 0) { tx += p.vx * 0.9; tz += p.vz * 0.9; }
+      const p = c.target, you = p.kind === 'player';
+      if (you && !p.ground && c.side > 0) { tx += p.vx * 0.9; tz += p.vz * 0.9; }
       let dx = tx - c.x, dz = tz - c.z;
       const d = hyp(dx, dz) || 1;
-      c.reach = c.target === p && p.y > 1 && d < 4;
+      c.reach = you && p.y > 1 && d < 4;
       dx /= d; dz /= d;
       for (const o of zs) {
         if (o === c) continue;
@@ -510,23 +531,29 @@
     }
 
     const kids = [], zs = [], awake = [];
+    // input：按键；两个人玩时是 [我的按键, 对方的]，对方的里面有 at（他走到哪了），见 updateFar
     G.step = function (dt, input) {
       if (G.over) return;
-      if (GUNS[input.gun]) G.gun = input.gun;
+      const ins = Array.isArray(input) ? input : [input];
       G.t += dt;
       G.time = Math.max(0, G.time - dt);
-      const p = G.player;
       kids.length = zs.length = awake.length = 0;
       for (const c of G.chars) if (c.kind === 'zombie') zs.push(c); else if (c.kind === 'kid' && !c.team) kids.push(c);   // 帮手不怕僵尸，僵尸也不追
       const f = Math.min(1, Math.max(0, zs.length - 1) / 24);
       const speed = CFG.zombieSlow + (CFG.zombieFast - CFG.zombieSlow) * f * f;
 
-      updatePlayer(p, input, dt);
-      G.cool -= dt;
-      if (input.shoot && G.cool <= 0) shoot(p, zs);
-      spot.fill(0); used.fill(0);
-      for (const c of G.team) { if (c.slot >= 0 && used[c.slot]) c.slot = -1; if (c.slot >= 0) used[c.slot] = 1; }
-      for (let i = 0; i < G.team.length; i++) updatePal(G.team[i], i, zs, dt);
+      G.players.forEach((p, n) => {
+        const i = ins[n] || IDLE;
+        if (GUNS[i.gun]) p.gun = i.gun;
+        if (i.at) updateFar(p, i.at, dt); else updatePlayer(p, i, dt);
+        p.cool -= dt;
+        if (i.shoot && p.cool <= 0) shoot(p, zs);
+      });
+      for (const p of G.players) {
+        const used = p.used; p.spot.fill(0); used.fill(0);
+        for (const c of p.pals) { if (c.slot >= 0 && used[c.slot]) c.slot = -1; if (c.slot >= 0) used[c.slot] = 1; }
+        for (let i = 0; i < p.pals.length; i++) updatePal(p.pals[i], i, p, zs, dt);
+      }
       updateShots(zs, dt);
       for (const z of zs) if (z.kind === 'zombie' && !z.fx) awake.push(z);   // 冻住、着火的不会抓人，小朋友也不用躲
       for (const c of kids) updateKid(c, awake, dt);
@@ -556,14 +583,15 @@
           }
         }
         // 僵尸碰到玩家：僵尸变回小朋友，玩家永远不会被感染
-        if (p.y < CFG.reach && hyp(p.x - z.x, p.z - z.z) < CFG.touch) {
+        const p = G.players.find(p => p.y < CFG.reach && hyp(p.x - z.x, p.z - z.z) < CFG.touch);
+        if (p) {
           Object.assign(z, { kind: 'kid', fx: null, safe: CFG.safe, alarm: 0, tired: 0, breath: 2, wt: 0, reach: false, target: null });
-          G.saved++; join(z);
+          G.saved++; join(z, p);
           emit('cure', { c: z });
         }
       }
       // 小朋友碰到你：变成帮手
-      for (const k of kids) if (k.kind === 'kid' && !k.team && p.y < CFG.reach && hyp(p.x - k.x, p.z - k.z) < CFG.touch) { join(k); emit('join', { c: k }); }
+      for (const p of G.players) if (p.y < CFG.reach) for (const k of kids) if (k.kind === 'kid' && !k.team && hyp(p.x - k.x, p.z - k.z) < CFG.touch) { join(k, p); emit('join', { c: k }); }
 
       const b = G.ball;
       for (const c of G.chars) {
@@ -574,7 +602,7 @@
           const kick = 3 + hyp(c.vx, c.vz) * 1.5;
           b.vx = ex / e * kick; b.vz = ez / e * kick;
           b.x = c.x + ex / e * 0.76; b.z = c.z + ez / e * 0.76;
-          if (c === p) emit('kick', {});
+          if (c.kind === 'player') emit('kick', { c });
         }
       }
       for (const o of BLOCK) {
@@ -594,8 +622,19 @@
       G.allSaved = G.chars.every(c => c.kind === 'kid' || c.kind === 'player');
       if (G.time <= 0 || G.allSaved) { G.over = 'win'; emit('win', {}); }
     };
+    // 加入的那台设备只算自己怎么走，别的都听开房间的（见 sync.js）
+    G.move = (dt, input) => updatePlayer(G.player, input, dt);
+    // 有人不玩了：他的帮手跟着剩下的那个人
+    G.leave = function (i) {
+      const p = G.players[i], q = G.players[1 - i];
+      if (!p || !q) return;
+      G.players = [q]; G.me = 0; G.chars.splice(G.chars.indexOf(p), 1);
+      for (const c of p.pals) { c.slot = -1; q.pals.push(c); }
+      for (const c of G.chars) { if (c.team) c.boss = 0; if (c.target === p) c.target = null; }
+    };
     return G;
   }
+  const IDLE = { x: 0, z: 0, fly: false, shoot: false };
 
   // 自动玩家：开始画面的演示和测试都用它。在几个能停的地方之间飞，看到僵尸就打
   function bot(G) {

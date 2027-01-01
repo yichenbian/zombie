@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>僵尸抓人</title>
-<meta name="claude:search" content="A 3D browser game for kids set in a school playground or on the ocean floor, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，海底世界，会飞的小男孩。">
+<meta name="claude:search" content="A 3D browser game for kids set in a school playground or on the ocean floor, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. One player, or two players online as a boy and a girl. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，海底世界，会飞的小男孩，两个人联网一起玩。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=673d3ab8">
+<link rel="stylesheet" href="style.css?v=f5a89627">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
@@ -39,6 +39,7 @@
   <div id="count"><img id="zface" alt=""><span data-t="zombies"></span><b id="zn">1</b></div>
   <canvas id="mini" aria-hidden="true"></canvas>
   <div id="guide" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M84 32 99 50 84 68Z" fill="#ffcf33" stroke="#22304f" stroke-width="3" stroke-linejoin="round"/></svg><img alt=""></div>
+  <div id="guide2" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M84 32 99 50 84 68Z" fill="#fff" stroke="#22304f" stroke-width="3" stroke-linejoin="round"/></svg><img alt=""></div>
   <div id="tools">
     <button id="bHelp" data-l="help">?</button>
     <button id="bSound" data-l="sound"><svg><use href="#i-sound"/></svg></button>
@@ -73,27 +74,47 @@
     <button data-map="school"><svg><use href="#i-cloud"/></svg><span data-t="school"></span></button>
     <button data-map="sea"><svg><use href="#i-whale"/></svg><span data-t="sea"></span></button>
   </div>
-  <div class="row"><button class="big" id="bStart" data-t="start"></button><button class="lang" id="bLang"></button></div>
+  <div class="row"><button class="big" id="bStart" data-t="start"></button><button class="big two" id="bDuo" data-t="duo"></button><button class="lang" id="bLang"></button></div>
 </div>
 <div id="paused" class="screen" hidden>
   <div class="card"><h2 data-t="paused"></h2>
-    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button><button class="lang other"></button></div>
+    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button><button class="lang other"></button><button class="lang home" data-t="home"></button></div>
 </div>
 <div id="end" class="screen" hidden>
   <div class="card"><img id="endFace" alt=""><h2 id="endTitle"></h2><p id="endText"></p>
-    <button class="big" id="bAgain" data-t="again"></button><button class="lang other"></button></div>
+    <button class="big" id="bAgain" data-t="again"></button><button class="lang other"></button><button class="lang home" data-t="home"></button></div>
+</div>
+<div id="duo" class="screen" hidden>
+  <div class="card"><h2 id="duoTitle"></h2>
+    <div class="pick"><button class="big" id="bOpen" data-t="openRoom"></button><button class="big two" id="bJoin" data-t="joinRoom"></button></div>
+    <div class="join"><div id="cells"><i></i><i></i><i></i><i></i><button id="bDel" aria-label="⌫">⌫</button></div><div id="nums"></div></div>
+    <div class="code"><b id="roomCode"></b><p data-t="roomTip"></p></div>
+    <div class="who"><div id="p1"><img alt=""><b></b><span></span></div><button class="lang" id="bSwap"><svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="swap"></span></button><div id="p2"><img alt=""><b></b><span></span></div></div>
+    <div class="maps">
+      <button data-map="school"><svg><use href="#i-cloud"/></svg><span data-t="school"></span></button>
+      <button data-map="sea"><svg><use href="#i-whale"/></svg><span data-t="sea"></span></button>
+    </div>
+    <p id="duoMsg" role="status"></p>
+    <div class="row"><button class="lang" id="bBack" data-t="back"></button><button class="lang" id="bShare"></button><button class="big" id="bGo" data-t="go2"></button></div></div>
+</div>
+<div id="off" class="screen" hidden>
+  <div class="card"><h2 id="offTitle"></h2><p id="offText"></p>
+    <button class="big" id="bAlone" data-t="alone"></button><button class="lang home" data-t="home"></button></div>
 </div>
 <div id="moving" role="status" hidden></div>
 <div id="fail" hidden></div>
 
 <!-- 每次改了 js 或 css，运行一次 npm run stamp，它会把所有 v= 换成新的。不换的话，平板会拿旧文件配新网页 -->
-<script src="vendor/three.min.js?v=673d3ab8"></script>
-<script src="js/map-school.js?v=673d3ab8"></script>
-<script src="js/map-sea.js?v=673d3ab8"></script>
-<script src="js/sim.js?v=673d3ab8"></script>
-<script src="js/models.js?v=673d3ab8"></script>
-<script src="js/world.js?v=673d3ab8"></script>
-<script src="js/sea.js?v=673d3ab8"></script>
-<script src="js/main.js?v=673d3ab8"></script>
+<script src="vendor/three.min.js?v=f5a89627"></script>
+<script src="vendor/peerjs.min.js?v=f5a89627"></script>
+<script src="js/map-school.js?v=f5a89627"></script>
+<script src="js/map-sea.js?v=f5a89627"></script>
+<script src="js/sim.js?v=f5a89627"></script>
+<script src="js/sync.js?v=f5a89627"></script>
+<script src="js/link.js?v=f5a89627"></script>
+<script src="js/models.js?v=f5a89627"></script>
+<script src="js/world.js?v=f5a89627"></script>
+<script src="js/sea.js?v=f5a89627"></script>
+<script src="js/main.js?v=f5a89627"></script>
 </body>
 </html>

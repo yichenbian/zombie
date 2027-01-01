@@ -182,7 +182,8 @@
     const hair = ['short', 'pony', 'spiky', 'twin', 'cap', 'bob'][i % 6];
     LOOKS.push({ hair, h: HAIRC[i * 3 % 8], bag: BAGC[i * 2 % 7], b: ['#27406e', '#33415f', '#8a3550', '#2f6b5c'][i * 5 % 4], skirt: i % 2, s: (i * 3 + 1) % 4, t: TOPC[i % 5], cap: BAGC[i * 2 % 7] });
   }
-  const HERO = { hair: 'spiky', h: '#6b3a20', bag: '#2f62c4', b: '#24427f', s: 0, hero: true };
+  const HERO = { hair: 'spiky', h: '#6b3a20', bag: '#2f62c4', b: '#24427f', s: 0, hero: true, c: { shirt: '#2f6fd8', dark: '#2355b4', cuff: '#24427f', band: '#1f3e86', rim: '#2a56b0', lens: ['#49b7ff', '#c4f1ff'] } };
+  const GIRL = { hair: 'twin', h: '#8a4a22', bag: '#ff5f9e', b: '#a83a7c', skirt: 1, s: 0, hero: true, girl: true, c: { shirt: '#ff86b6', dark: '#d9508a', cuff: '#a83a7c', band: '#a8326c', rim: '#d9488a', lens: ['#ff9ad0', '#ffeaf5'] } };   // 两个人玩时的女孩
 
   function hairInto(b, L, col, dark) {
     const c2 = [dark, col];
@@ -231,7 +232,7 @@
     const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
     const skin = undead ? '#7fb24a' : SKIN[L.s], skinD = undead ? '#5a8a37' : mix(skin, '#e08a62', 0.35);
     const hair = undead ? mix(L.h, '#33402a', 0.5) : L.h, hairD = mix(hair, '#140c08', 0.45);
-    const shirt = undead ? '#8d8c86' : L.hero ? '#2f6fd8' : L.t || '#fbfbf7', shirtD = undead ? '#63635d' : L.hero ? '#2355b4' : L.t ? mix(L.t, '#8a93b8', 0.3) : '#dfe3ee';
+    const shirt = undead ? '#8d8c86' : L.hero ? L.c.shirt : L.t || '#fbfbf7', shirtD = undead ? '#63635d' : L.hero ? L.c.dark : L.t ? mix(L.t, '#8a93b8', 0.3) : '#dfe3ee';
     const pants = undead ? mix(L.b, '#3b352c', 0.6) : L.b;
     const shoe = undead ? '#3c332b' : L.hero ? '#ffffff' : '#7a4632';
     // level：2 最圆，1 平时，0 最省
@@ -265,10 +266,10 @@
     }
     hairInto(h, L, hair, hairD);
     if (L.hero && !undead) {
-      h.add(G.band, '#1f3e86', [0, 0.66, -0.02], [1.34, 0, 0], [0.55, 0.54, 0.9]);
+      h.add(G.band, L.c.band, [0, 0.66, -0.02], [1.34, 0, 0], [0.55, 0.54, 0.9]);
       for (const s of [-1, 1]) {
-        h.add(G.sph, '#2a56b0', [s * 0.19, 0.73, 0.45], [-0.45, s * 0.38, 0], [0.19, 0.145, 0.08]);
-        h.add(G.sph, ['#49b7ff', '#c4f1ff'], [s * 0.19, 0.735, 0.485], [-0.45, s * 0.38, 0], [0.145, 0.105, 0.07], 1.15);
+        h.add(G.sph, L.c.rim, [s * 0.19, 0.73, 0.45], [-0.45, s * 0.38, 0], [0.19, 0.145, 0.08]);
+        h.add(G.sph, L.c.lens, [s * 0.19, 0.735, 0.485], [-0.45, s * 0.38, 0], [0.145, 0.105, 0.07], 1.15);
       }
     }
 
@@ -298,7 +299,7 @@
       a.add(G.sphS, shirt, [0, 0.01, 0], [0, 0, 0], 0.095);
       a.add(G.sph, skin, [0, -0.39, 0], [0, 0, 0], 0.095);
       if (undead) for (let i = -1; i < 2; i++) a.add(G.limb, skinD, [i * 0.055, -0.49, 0], [0, 0, i * 0.3], [0.024, 0.03, 0.024]);
-      else if (L.hero) a.add(G.cyl, '#24427f', [0, -0.31, 0], [0, 0, 0], [0.085, 0.07, 0.085]);
+      else if (L.hero) a.add(G.cyl, L.c.cuff, [0, -0.31, 0], [0, 0, 0], [0.085, 0.07, 0.085]);
     }
     for (const bone of [4, 5]) {
       const l = b.on(bone);
@@ -307,7 +308,7 @@
       if (undead && !L.skirt) l.add(G.taper, pants, [0, -0.24, 0], [0, 0, 0], [0.12, 0.26, 0.12]);
       if (!undead) l.add(G.cyl, '#ffffff', [0, -0.36, 0], [0, 0, 0], [0.09, 0.1, 0.09]);
       l.add(G.sph, shoe, [0, -0.46, 0.05], [0, 0, 0], [0.125, 0.09, 0.19]);
-      l.add(G.sph, L.hero && !undead ? '#2f6fd8' : mix(shoe, '#000000', 0.4), [0, -0.5, 0.05], [0, 0, 0], [0.128, 0.045, 0.195], 1, true);
+      l.add(G.sph, L.hero && !undead ? L.c.shirt : mix(shoe, '#000000', 0.4), [0, -0.5, 0.05], [0, 0, 0], [0.128, 0.045, 0.195], 1, true);
     }
     const plain = b.i.length;
     if (undead) return { geo: b.geometry() };
@@ -333,7 +334,7 @@
     zombie: rimMat('#9dff3a', 0.32, true),
     hero: rimMat('#6fd0ff', 0.4, true),
     zombieHull: hullMat('#8df03c', 0.045),
-    heroHull: hullMat('#8fe0ff', 0.05)
+    heroHull: hullMat('#8fe0ff', 0.05), girl: rimMat('#ffb3d6', 0.4, true), girlHull: hullMat('#ffc2de', 0.05)
   };
 
   // 僵尸中招以后换的颜色：冻得发蓝、烧得发黑、电得发亮
@@ -358,8 +359,8 @@
     const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), one = new THREE.Matrix4();
     const skin = (mat, g) => { const m = new THREE.SkinnedMesh(g, mat); m.bind(skel, one); m.frustumCulled = false; root.add(m); return m; };
     const [torso, head, armL, armR, legL, legR, wingL, wingR] = bones;
-    const r = { root, tilt, torso, head, armL, armR, legL, legR, wingL, wingR, body: skin(undead ? MAT.zombie : L.hero ? MAT.hero : MAT.kid, hi.geo) };
-    if (undead || L.hero) r.hull = skin(undead ? MAT.zombieHull : MAT.heroHull, lo.geo);
+    const r = { root, tilt, torso, head, armL, armR, legL, legR, wingL, wingR, body: skin(undead ? MAT.zombie : L.girl ? MAT.girl : L.hero ? MAT.hero : MAT.kid, hi.geo) };
+    if (undead || L.hero) r.hull = skin(undead ? MAT.zombieHull : L.girl ? MAT.girlHull : MAT.heroHull, lo.geo);
     let now = hi, gear = undead || !!L.hero;
     const wear = () => { r.body.geometry = gear ? now.geo : now.bare; };
     r.far = on => { const g = on ? lo : hi; if (g !== now) { now = g; wear(); } };
@@ -439,5 +440,5 @@
     return sun;
   }
 
-  window.Models = { Batch, ZoneBatch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, gem: gem.value, SHADES: SHADE.length, LOOKS, HERO, MAT };
+  window.Models = { Batch, ZoneBatch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, gem: gem.value, SHADES: SHADE.length, LOOKS, HERO, GIRL, MAT };
 })();

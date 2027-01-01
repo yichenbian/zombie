@@ -2,12 +2,18 @@
 {
   const $ = id => document.getElementById(id);
   const TEXT = {
-    zh: { title: '僵尸抓人', you: '我', flyTag: '（会飞！）', zombies: '僵尸：', shoot: '打', shootKey: 'F 键', saved: '救回', popped: '打倒', how: '怎么玩', fly: '飞', flyKey: '回车 / 空格', start: '开始玩', paused: '休息一下', resume: '继续玩', restart: '重新开始', again: '再玩一次',
+    zh: { title: '僵尸抓人', you: '我', flyTag: '（会飞！）', zombies: '僵尸：', shoot: '打', shootKey: 'F 键', saved: '救回', popped: '打倒', how: '怎么玩', fly: '飞', flyKey: '回车 / 空格', paused: '休息一下', resume: '继续玩', restart: '重新开始', again: '再玩一次',
       help: '怎么玩', sound: '声音', pause: '暂停', lang: 'English',
+      start: '一个人玩', duo: '两个人玩', duoTip: '两台设备打开同一个网址，就能一起玩', openRoom: '开一个房间', joinRoom: '我有号码', back: '返回', home: '回到开头', roomNo: '房间号码', roomTip: '小伙伴打开同一个网址，点“两个人玩”，再点“我有号码”', share: '把网址发给小伙伴', copied: '网址复制好了，发给小伙伴吧', typeNo: '输入房间号码', opening: '正在开房间…', finding: '正在找小伙伴…', found: '小伙伴来啦！', friend: '小伙伴', coming: '还没来', boy: '男孩', girl: '女孩', swap: '换一换', go2: '开始', ready: '等小伙伴准备好…',
+      err_none: '没有这个房间，看看号码对不对', err_full: '这个房间已经有两个人了', err_far: '连不上小伙伴。两台设备连同一个 Wi-Fi 再试试', err_net: '连不上网，看看 Wi-Fi 再试试', err_old: '两边的游戏版本不一样，请都刷新一下网页', err_no: '这个浏览器不能两个人玩，请换 Safari 或 Chrome',
+      off_lost: '小伙伴掉线了', offp_lost: '正在等小伙伴回来…', off_off: '连接断了', offp_off: '正在重新连…', off_bye: '小伙伴不玩了', offp_bye: '下次再一起玩！', alone: '我自己接着玩', winDuo: (s, k, t) => `你们一起救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你们！` : ''),
       r1: '按住“飞”就往上飞，帮手也跟着飞。松手慢慢落下', pals: '帮手', pal: '有帮手啦！', r2: '碰到小朋友或僵尸，就变成你的帮手！僵尸抓不到你', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '按“打”开枪，帮手也一起打！还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
       go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
-    en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', start: 'Play', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
+    en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
       help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
+      start: '1 Player', duo: '2 Players', duoTip: 'Open the same web page on two devices and play together', openRoom: 'Make a room', joinRoom: 'I have a number', back: 'Back', home: 'Main menu', roomNo: 'Room number', roomTip: 'Your friend opens the same page, taps “2 Players”, then “I have a number”', share: 'Send the link', copied: 'Link copied. Send it to your friend!', typeNo: 'Type the room number', opening: 'Making a room…', finding: 'Looking for your friend…', found: 'Your friend is here!', friend: 'Friend', coming: 'Not here yet', boy: 'Boy', girl: 'Girl', swap: 'Swap', go2: 'Play', ready: 'Waiting for your friend…',
+      err_none: 'No such room. Check the number', err_full: 'That room already has two players', err_far: 'Can’t reach your friend. Try the same Wi-Fi on both devices', err_net: 'No internet. Check the Wi-Fi and try again', err_old: 'The two games are different versions. Please reload both pages', err_no: 'This browser can’t do 2 players. Please try Safari or Chrome',
+      off_lost: 'Your friend got cut off', offp_lost: 'Waiting for them to come back…', off_off: 'Connection lost', offp_off: 'Connecting again…', off_bye: 'Your friend left', offp_bye: 'Play together again soon!', alone: 'Keep playing alone', winDuo: (s, k, t) => `Together you saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : ''),
       r1: 'Hold Fly to go up. Your helpers fly too! Let go to float down', pals: 'Helpers:', pal: 'You got a helper!', r2: 'Touch a kid or a zombie and they become your helper! Zombies can’t get you', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zap the zombies and your helpers zap too! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
       go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
   };
@@ -23,7 +29,7 @@
   let pics = {};
   try {
     pics = M.portraits([
-      { name: 'me', look: M.HERO, turn: 0.35 }, { name: 'fly', look: M.HERO, turn: 0.9, fly: true, full: true },
+      { name: 'me', look: M.HERO, turn: 0.35 }, { name: 'girl', look: M.GIRL, turn: 0.35 }, { name: 'boyAll', look: M.HERO, turn: 0.4, full: true }, { name: 'girlAll', look: M.GIRL, turn: -0.4, full: true }, { name: 'fly', look: M.HERO, turn: 0.9, fly: true, full: true },
       { name: 'zface', look: M.LOOKS[14], undead: true, turn: 0 }, { name: 'zwalk', look: M.LOOKS[14], undead: true, turn: 0.8, full: true },
       { name: 'kid', look: M.LOOKS[0], turn: 0.3 }, { name: 'kidz', look: M.LOOKS[0], undead: true, turn: -0.3 }, { name: 'aim', look: M.HERO, turn: 0.95, full: true, aim: true }, { name: 'pal', look: M.LOOKS[0], turn: 0.5, pal: true, full: true, fly: true }
     ]);
@@ -64,9 +70,10 @@
   // ---------- 角色 ----------
   const MANY = Sim.CFG.kids + Sim.CFG.extra;   // 除了你以外一共多少人，下面各种“一次画很多个”的数量都按它算
   const view = Array.from({ length: MANY }, (_, i) => M.LOOKS[i % M.LOOKS.length]).map(L => ({ kid: M.rig(L, false), zombie: M.rig(L, true) }));
-  const hero = { kid: M.rig(M.HERO, false) }, rigs = [];
+  const boy = { kid: M.rig(M.HERO, false) }, girl = { kid: M.rig(M.GIRL, false) }, rigs = [];
+  let girls = [false];   // 每个玩家是不是女孩；一个人玩时是男孩
   const people = new THREE.Group(); people.matrixWorldAutoUpdate = false; scene.add(people);   // 位置由 drawChars 自己算，镜头外面的人不算
-  for (const v of [...view, hero]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; people.add(r.root); rigs.push(r); }
+  for (const v of [...view, boy, girl]) for (const r of [v.kid, v.zombie]) if (r) { r.root.visible = false; people.add(r.root); rigs.push(r); }
 
   // 现在镜头里看得到 (x,y,z) 吗？r 是东西的大小。看不到的人不摆动作，也不冒烟花
   const frustum = new THREE.Frustum(), ballS = new THREE.Sphere(), viewM = new THREE.Matrix4();
@@ -82,7 +89,7 @@
   // 冰块、火苗、闪电：都是一次画很多个，僵尸再多也不卡
   const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   // 大家的影子：简单小人，只在算影子的时候画，画面上不画
-  const shadeM = many(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial(), (MANY + 1) * M.SHADES); let shades = 0;
+  const shadeM = many(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial(), (MANY + 2) * M.SHADES); let shades = 0;
   shadeM.castShadow = true; shadeM.onBeforeShadow = () => { shadeM.count = shades; }; shadeM.onBeforeRender = () => { shadeM.count = 0; };
   const iceMat = M.rimMat('#ffffff', 0.9); iceMat.transparent = true; iceMat.opacity = 0.55; iceMat.depthWrite = false;
   const iceGeo = new M.Batch().add(M.rbox(1.5, 2.3, 1.6, 0.16), ['#58baf5', '#c4eeff'], [0, 1.17, 0.12]);
@@ -131,21 +138,22 @@
 
   // 海底：小朋友头上的泡泡头盔，边上亮、中间透明
   const helmMat = M.bubbleMat();
-  const helmM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), helmMat, view.length + 1), helmAt = new THREE.Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, 0.5, 0), m4 = new THREE.Matrix4();
+  const helmM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), helmMat, view.length + 2), helmAt = new THREE.Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, 0.5, 0), m4 = new THREE.Matrix4();
   helmM.frustumCulled = false; helmM.renderOrder = 2; scene.add(helmM);
 
   // 玩家脚下的落点光圈
   const spot = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 36), new THREE.MeshBasicMaterial({ color: '#4cc4ff', transparent: true, opacity: 0.85, depthWrite: false }));
   spot.rotation.x = -Math.PI / 2; scene.add(spot);
 
-  // 帮手多了，在你头顶上放一个金色小箭头，一眼就找得到自己
-  const mark = (() => {
+  // 头顶上的小箭头。金色的是你：帮手多了，一眼就找得到自己。两个人玩时，小伙伴头上是蓝色或粉色的
+  const marker = color => {
     const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
     g.lineJoin = 'round'; g.beginPath(); g.moveTo(20, 26); g.lineTo(76, 26); g.lineTo(48, 74); g.closePath();
-    g.lineWidth = 32; g.strokeStyle = '#22304f'; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 10; g.strokeStyle = g.fillStyle = '#ffc61f'; g.stroke(); g.fill();
+    g.lineWidth = 32; g.strokeStyle = '#22304f'; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 10; g.strokeStyle = g.fillStyle = color; g.stroke(); g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 5; scene.add(m); return m;
-  })();
+  };
+  const mark = marker('#ffc61f'), markF = { boy: marker('#3fa2ff'), girl: marker('#ff6fab') };
 
   // 变僵尸时的绿圈
   const rings = [0, 1, 2, 3].map(() => {
@@ -260,6 +268,7 @@
     if (e.repeat) return;
     if (e.code in GUNKEY && (state === 'play' || state === 'count')) pick(GUNKEY[e.code], true);
     if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') pause(); else if (state === 'pause') resume(); }
+    if (duo === null && typing && /^[0-9]$|^Backspace$/.test(e.key)) digit(e.key === 'Backspace' ? '' : e.key);
   });
   addEventListener('keyup', e => { delete keys[e.code]; });
   function release() {
@@ -327,6 +336,7 @@
     document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', T(e.dataset.l)));
     $('bLang').textContent = T('lang'); rules();
     document.querySelectorAll('.other').forEach(e => { e.textContent = T('goTo_' + (map === 'sea' ? 'school' : 'sea')); });
+    if (!$('duo').hidden) lobby();
     document.querySelectorAll('#maps button').forEach(e => { const on = e.dataset.map === map; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); });
   }
   $('avatar').src = pics.me; $('zface').src = pics.zface;
@@ -356,7 +366,7 @@
 
   // ---------- 小地图 ----------
   // 圆脸 = 小朋友，绿脸 = 僵尸，蓝点 = 帮手，大箭头 = 你。一秒画 10 次就够了
-  const mini = $('mini'), mg = mini.getContext('2d'), guide = $('guide'), guideA = guide.querySelector('svg'), guideF = guide.querySelector('img');
+  const mini = $('mini'), mg = mini.getContext('2d'), guide = $('guide'), guideA = guide.querySelector('svg'), guideF = guide.querySelector('img'), guide2 = $('guide2'), guide2A = guide2.querySelector('svg'), guide2F = guide2.querySelector('img');
   let miniT = 0, lost = 0, goal = null, back = null, face = {}, mr = 5;
   function sizeMini() {
     const q = Math.min(devicePixelRatio || 1, 2); mini.width = Math.round(mini.clientWidth * q); mini.height = Math.round(mini.clientHeight * q); back = null;
@@ -389,13 +399,16 @@
     mg.fill();
     for (const c of game.chars) if ((c.kind === 'kid' && !c.team) || c.kind === 'turning') put(c, face.kid, R * 0.92);
     for (const c of game.chars) if (c.kind === 'zombie') put(c, face.zombie, R * 1.25);
-    mg.save(); mg.translate(mx(p.x), mz(p.z)); mg.rotate(Math.PI - p.face); mg.scale(mr, mr);
-    mg.beginPath(); mg.moveTo(0, -2); mg.lineTo(1.45, 1.45); mg.lineTo(0, 0.75); mg.lineTo(-1.45, 1.45); mg.closePath();
-    mg.lineJoin = 'round'; mg.lineWidth = 0.95; mg.strokeStyle = '#fff'; mg.stroke(); mg.fillStyle = '#1f7bff'; mg.fill(); mg.restore();
+    for (const q of [...game.players.filter(q => q !== p), p]) {   // 自己画在最上面
+      mg.save(); mg.translate(mx(q.x), mz(q.z)); mg.rotate(Math.PI - q.face); mg.scale(mr, mr);
+      mg.beginPath(); mg.moveTo(0, -2); mg.lineTo(1.45, 1.45); mg.lineTo(0, 0.75); mg.lineTo(-1.45, 1.45); mg.closePath();
+      mg.lineJoin = 'round'; mg.lineWidth = 0.95; mg.strokeStyle = q === p ? '#fff' : '#22304f'; mg.stroke(); mg.fillStyle = isGirl(q) ? '#ff5f9e' : '#1f7bff'; mg.fill(); mg.restore();
+    }
   }
+  const isGirl = p => !!girls[game.players.indexOf(p)], friend = () => game.players.find(p => p !== game.player);
   // 小地图，加上“去哪儿找人”的箭头：镜头里好几秒一个人都没有，就指向最近的僵尸或小朋友
   function radar(dt) {
-    if (state === 'menu') { guide.className = ''; return; }
+    if (state === 'menu') { guide.className = guide2.className = ''; return; }
     const p = game.player;
     miniT -= dt;
     if (miniT <= 0) {
@@ -409,35 +422,50 @@
       lost = goal && !any ? lost + 0.1 : 0;
       const on = lost > 2.5; if (on) { const f = pics[goal.kind === 'zombie' ? 'zface' : 'kid']; if (guideF.src !== f) guideF.src = f; }
       guide.className = on ? 'on' : '';
+      // 两个人玩：小伙伴跑出画面了，也有一个箭头指着他
+      const f = friend(), away = f && !inView(f.x, f.y + 1, f.z, 0.5); guide2.className = away ? 'on' : '';
+      if (away) { const s = pics[isGirl(f) ? 'girl' : 'me']; if (guide2F.src !== s) guide2F.src = s; }
     }
+    if (guide2.className) point(guide2, guide2A, friend(), 0.3, 0.13);   // 高一点，不会躲到枪按钮后面
     if (lost <= 2.5 || !goal) return;
-    want.set(p.x, p.y + 1, p.z).project(cam);
-    const a = Math.atan2((goal.z - p.z) * 0.6, goal.x - p.x), r = Math.min(innerWidth, innerHeight) * (0.25 + Math.sin(clockT * 5) * 0.008);
-    guide.style.transform = `translate(${(want.x + 1) / 2 * innerWidth + Math.cos(a) * r}px,${(1 - want.y) / 2 * innerHeight + Math.sin(a) * r}px)`;
-    guideA.style.transform = `rotate(${a}rad)`;
+    point(guide, guideA, goal, 0.25 + Math.sin(clockT * 5) * 0.008);
+  }
+  function point(box, arrow, to, far, up = 0) {
+    const p = game.player; want.set(p.x, p.y + 1, p.z).project(cam);
+    const a = Math.atan2((to.z - p.z) * 0.6, to.x - p.x), r = Math.min(innerWidth, innerHeight) * far;
+    box.style.transform = `translate(${(want.x + 1) / 2 * innerWidth + Math.cos(a) * r}px,${(1 - want.y) / 2 * innerHeight + Math.sin(a) * r - up * Math.min(innerWidth, innerHeight)}px)`;
+    arrow.style.transform = `rotate(${a}rad)`;
   }
   addEventListener('resize', resize); resize();
 
   // ---------- 流程 ----------
   let game, countT = 0, countN = 0, endT = 0, demo = 0;
   function newGame() {
-    game = Sim.createGame(); shown = {}; arcs = [];
+    const two = duo && duo.on;
+    game = Sim.createGame(Math.random, two ? 2 : 1); game.me = two && !duo.host ? 1 : 0; girls = two ? [duo.girl, !duo.girl] : [false]; shown = {}; arcs = [];
+    $('avatar').src = pics[girls[game.me] ? 'girl' : 'me'];
     for (const c of game.chars) c.phase = Math.random() * 6;
   }
+  let duo = null;   // 两个人玩时的情况，见下面“两个人玩”
   let tipDone = false, perchTips = 0, palTip = false;
   function begin() {
     audioOn(); release(); newGame(); hud(); palTip = false;
     document.body.className = document.body.className.replace(/\b(menu|help)\b/g, '').trim();
-    $('end').hidden = $('paused').hidden = true;
+    $('end').hidden = $('paused').hidden = $('off').hidden = true;
     state = 'count'; countT = 0; countN = 4; snap = true; lost = miniT = 0;
     if (document.activeElement) document.activeElement.blur();
   }
-  function pause() { if (state !== 'play') return; state = 'pause'; release(); $('paused').hidden = false; }
-  function resume() { audioOn(); release(); $('paused').hidden = true; state = 'play'; }
+  function pause(far) { if (state !== 'play') return; state = 'pause'; release(); $('paused').hidden = false; if (duo && !far) duo.link.send({ t: 'pause' }); }
+  function resume(far) { if (state !== 'pause' || !$('off').hidden) return; audioOn(); release(); $('paused').hidden = true; state = 'play'; if (duo && !far) duo.link.send({ t: 'resume' }); }
+  // 回到开头的画面
+  function home() {
+    leaveDuo(); release(); $('end').hidden = $('paused').hidden = $('off').hidden = $('duo').hidden = true; $('banner').className = '';
+    document.body.classList.remove('lobby', 'help'); document.body.classList.add('menu'); state = 'menu'; demo = 0; snap = true; newGame();
+  }
   function finish() {
-    $('endFace').src = pics.fly;
+    $('endFace').src = pics[girls[game.me] ? 'girl' : 'fly'];
     $('endTitle').textContent = T(game.allSaved ? 'winAll' : 'win');
-    $('endText').textContent = T('winText')(game.saved, game.kills, game.team.length);
+    $('endText').textContent = T(duo && duo.on ? 'winDuo' : 'winText')(game.saved, game.kills, game.players.reduce((n, p) => n + p.pals.length, 0));
     $('end').hidden = false; $('banner').className = '';
   }
   function setMap(id) {
@@ -448,7 +476,7 @@
   // 平板搭新场景要一会儿：先把“正在去海底…”画出来，再动手，不然像没点到
   let moving = false;
   function travel(id, then) {
-    if (moving) return;
+    if (moving) { if (duo) setTimeout(() => travel(id, then), 100); return; }
     audioOn();
     if (id === map) { if (then) then(); return; }
     moving = true; $('moving').textContent = T('load_' + id); $('moving').hidden = false;
@@ -458,15 +486,143 @@
     })));
   }
   document.querySelectorAll('#maps button').forEach(e => { e.onclick = () => { travel(e.dataset.map, SFX.pick); e.blur(); }; });
-  document.querySelectorAll('.other').forEach(e => { e.onclick = () => travel(map === 'sea' ? 'school' : 'sea', begin); });
-  $('bStart').onclick = $('bAgain').onclick = $('bQuit').onclick = begin;
-  $('bResume').onclick = resume; $('bPause').onclick = pause;
+  const other = () => map === 'sea' ? 'school' : 'sea';
+  document.querySelectorAll('.other').forEach(e => { e.onclick = () => duo ? round(other()) : travel(other(), begin); });
+  $('bStart').onclick = begin; $('bAgain').onclick = $('bQuit').onclick = () => duo ? round(map) : begin();
+  $('bResume').onclick = () => resume(); $('bPause').onclick = () => pause(); document.querySelectorAll('.home').forEach(e => { e.onclick = home; });
   $('bLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('zt-lang', lang); texts(); };
   $('bSound').onclick = () => { muted = !muted; save('zt-mute', muted ? '1' : '0'); document.body.classList.toggle('mute', muted); audioOn(); $('bSound').blur(); };
   $('bHelp').onclick = () => {
     const small = matchMedia('(max-width:900px),(max-height:760px)').matches;
     tipDone = true; document.body.classList.toggle(small ? 'help' : 'nohow'); $('bHelp').blur();
   };
+  // ---------- 两个人玩 ----------
+  // 开房间的那台（host）算规则，加入的那台照着摆。连接在 link.js，传什么在 sync.js
+  // duo：host 是不是我开的；code 号码；up 小伙伴在不在；map 下一局的地图；girl 开房间的人是不是女孩；on 两个人的一局已经开始了；wait 在等两边都准备好
+  const VER = (((document.querySelector('script[src*="main.js"]') || {}).src || '').split('v=')[1] || ''), duoB = $('duo');
+  let typing = false, typed = '', copied = false;
+  const mineGirl = () => duo.host ? duo.girl : !duo.girl;
+  function card(at, msg = '', bad) {   // at：pick 选开房间还是进房间，join 输入号码，wait 等一下，room 两个人准备
+    duoB.dataset.at = at; duoB.hidden = false; document.body.classList.add('lobby'); typing = at === 'join'; if (typing) { typed = ''; cells(); }
+    $('duoMsg').textContent = msg; $('duoMsg').classList.toggle('bad', !!bad); lobby();
+  }
+  function lobby() {
+    const at = duoB.dataset.at; if (!at) return;
+    $('duoTitle').textContent = T(at === 'room' ? (duo && duo.up ? 'found' : 'roomNo') : at === 'join' ? 'typeNo' : 'duo');
+    document.querySelectorAll('#duo [data-map]').forEach(e => { const on = duo && e.dataset.map === duo.map; e.classList.toggle('on', !!on); e.setAttribute('aria-pressed', !!on); });
+    if (!duo || at !== 'room') return;
+    duoB.classList.toggle('full', duo.up); $('roomCode').textContent = duo.code;
+    const g = mineGirl(); [['p1', g, T('you')], ['p2', !g, T('friend')]].forEach(([id, girl, who]) => {
+      $(id).querySelector('img').src = pics[girl ? 'girlAll' : 'boyAll']; $(id).querySelector('b').textContent = who; $(id).querySelector('span').textContent = T(girl ? 'girl' : 'boy');
+      $(id).className = (girl ? 'girl' : 'boy') + (id === 'p2' && !duo.up ? ' dim' : '');
+    });
+    if (!duo.up) $('p2').querySelector('span').textContent = T('coming');
+    $('bShare').textContent = T(copied ? 'copied' : 'share');
+  }
+  function leaveDuo() { if (duo) { const l = duo.link; duo = null; l.close(); } typing = false; duoB.classList.remove('full'); address(''); }
+  // 网址里记着房间号：刷新一下还能回到同一个房间
+  function address(code) { try { history.replaceState(null, '', location.pathname + (code ? '?room=' + code : '')); } catch (e) {} }
+  function duoError(why) { if (state === 'menu') leaveDuo(); else home(); card('pick', T('err_' + why), true); }
+
+  function connect(code) {
+    if (!Link.ok) return card('pick', T('err_no'), true);
+    audioOn(); copied = false; const host = !code;
+    duo = { host, code, up: false, map, girl: false, on: false, wait: false, mid: false, far: false, local: false, evs: [], t: 0, odd: 0 };
+    card('wait', T(host ? 'opening' : 'finding'));
+    const d = duo, on = f => (...a) => { if (duo === d) f(...a); };
+    d.link = Link.create({
+      code: on(c => { if (!d.code) { d.code = c; card('room'); } }),
+      open: on(() => { if (!host) d.link.send({ t: 'hi', v: VER }); }),
+      message: on(hear), data: on(b => { if (!d.on) return; if (host) d.hand.hear(b); else d.mir.hear(b); }),
+      lost: on(lostFriend), error: on(duoError), ping: () => ({ s: state })
+    });
+    if (host) d.link.open(); else { d.link.join(code); address(code); }
+  }
+  const tell = m => duo.link.send(m), setup = t => ({ t, map: duo.map, girl: duo.girl, mid: duo.mid });
+  function hear(m) {
+    const d = duo;
+    if (m.t === 'full') return duoError('full');
+    if (m.t === 'old') return duoError('old');
+    if (m.t === 'pause') return pause(true);
+    if (m.t === 'resume') return resume(true);
+    if (m.t === 'bye') { d.gone = true; if (d.on) off('bye'); else if (d.host) { d.up = false; lobby(); } if (!d.host) { const on = d.on; leaveDuo(); if (!on) card('pick', T('off_bye')); } return; }
+    if (d.host) {
+      if (m.t === 'hi') {
+        if (m.v !== VER) { tell({ t: 'old' }); setTimeout(() => { if (duo === d) duoError('old'); }, 300); return; }
+        d.up = true; d.gone = false; SFX.join();
+        if (d.wait || d.on) { d.mid = d.on && !d.wait; d.far = false; tell(setup('start')); } else { tell(setup('room')); lobby(); }
+      } else if (m.t === 'ready') {
+        if (d.mid) { tell({ t: 'go', mid: true }); d.mid = false; d.evs = []; d.link.raw(Sync.pack(game)); if (!$('off').hidden) { $('off').hidden = true; if (state === 'pause') { $('paused').hidden = true; release(); state = 'play'; } } } else { d.far = true; both(); }
+      } else if (m.t === 'want') { if (m.swap) swap(); if (Sim.MAPS[m.map]) { if (m.go) round(m.map); else chooseMap(m.map); } }
+    } else {
+      if (m.t === 'room' || m.t === 'start') { const was = d.up; d.up = true; d.map = Sim.MAPS[m.map] ? m.map : map; d.girl = !!m.girl; if (m.t === 'room') { if (!was) SFX.join(); card('room'); } }
+      if (m.t === 'start') travel(d.map, () => { if (duo === d) { tell({ t: 'ready' }); if (!m.mid) waiting(true); } });
+      if (m.t === 'go') beginDuo(m.mid);
+      // 两边一个停了一个没停（消息刚好错开）：听开房间的
+      if (m.t === 'ping') { d.odd = (m.s === 'pause' && state === 'play') || (m.s === 'play' && state === 'pause' && !$('paused').hidden) ? d.odd + 1 : 0; if (d.odd > 1) { d.odd = 0; if (m.s === 'pause') pause(true); else resume(true); } }
+    }
+  }
+  const waiting = on => { $('moving').textContent = T('ready'); $('moving').hidden = !on; };
+  function swap() { if (!duo.host) return tell({ t: 'want', swap: 1 }); duo.girl = !duo.girl; tell(setup('room')); lobby(); SFX.pick(); }
+  function chooseMap(id) { if (!duo.host) return tell({ t: 'want', map: id }); duo.map = id; tell(setup('room')); lobby(); SFX.pick(); }
+  // 开始一局：两边都去那张地图，都准备好了才倒数
+  function round(id) {
+    if (!duo.host) return tell({ t: 'want', map: id, go: 1 });
+    if (duo.wait || !duo.up) return;
+    const d = duo; Object.assign(d, { map: id, wait: true, mid: false, far: false, local: false }); tell(setup('start'));
+    travel(id, () => { if (duo === d) { d.local = true; if (!d.far) waiting(true); both(); } });
+  }
+  function both() { if (!duo.wait || !duo.far || !duo.local) return; duo.wait = false; tell({ t: 'go' }); beginDuo(); }
+  function beginDuo(mid) {
+    waiting(false); duoB.hidden = true; document.body.classList.remove('lobby'); duo.on = true; duo.evs = []; duo.t = 0; duo.odd = 0;
+    begin();
+    if (duo.host) { duo.hand = Sync.farHand(); duo.link.raw(Sync.pack(game)); } else duo.mir = Sync.mirror(game);
+    if (mid) state = 'play';
+  }
+  function duoStep(dt, i) {
+    const d = duo; d.t += dt;
+    if (d.host) {
+      game.step(dt, [i, d.hand.get(dt)]); d.hand.done();
+      if (d.up) d.evs.push(...game.events);
+      if (game.over || (d.t >= 0.05 && !d.link.busy)) { d.link.raw(Sync.pack(game, d.evs)); d.evs = []; d.t = Math.min(0.05, Math.max(0, d.t - 0.05)); }
+    } else {
+      d.mir.step(dt, i); d.shot = d.shot || i.shoot;
+      if (d.t >= 0.033 && d.mir.ready && !d.link.busy) { d.link.raw(Sync.packMe(game.player, { shoot: d.shot, gun: i.gun })); d.shot = false; d.t = Math.min(0.033, d.t - 0.033); }
+      if (game.over && state === 'play' && !game.events.some(e => e.type === 'win')) { state = 'end'; endT = 0; release(); }   // 连回来时已经结束了
+    }
+  }
+  // 小伙伴不见了：停下来等。why：lost 等对方回来，off 我这边正在重新连，bye 对方不玩了
+  function off(why) {
+    if (state === 'count' || state === 'play') state = 'pause';
+    release(); waiting(false); $('paused').hidden = true; $('off').hidden = false; $('off').dataset.why = why;
+    $('offTitle').textContent = T('off_' + why); $('offText').textContent = T('offp_' + why); $('bAlone').hidden = !duo.host || !duo.on || !!game.over;
+  }
+  function lostFriend() {
+    const d = duo; d.up = false; d.evs = []; if (d.gone) return;
+    if (d.on || d.wait) off(d.host ? 'lost' : 'off'); else if (d.host) lobby(); else card('wait', T('finding'));
+  }
+  $('bAlone').onclick = () => {
+    leaveDuo(); game.leave(1); girls = [girls[0]]; shown = {}; $('off').hidden = true; release(); state = 'play'; audioOn();
+  };
+  function cells() { [...$('cells').children].forEach((e, i) => { e.textContent = typed[i] || ''; e.classList.toggle('at', i === typed.length); }); }
+  function digit(k) { audioOn(); typed = k ? (typed + k).slice(0, 4) : typed.slice(0, -1); $('duoMsg').textContent = ''; cells(); SFX.pick(); if (typed.length === 4) { const c = typed; connect(c); } }
+  $('nums').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-n="${n}">${n}</button>`).join('');
+  document.querySelectorAll('#nums button').forEach(b => { b.onclick = () => { if (typing) digit(b.dataset.n); b.blur(); }; });
+  $('bDel').onclick = () => digit('');
+  $('bDuo').onclick = () => { audioOn(); card('pick', T('duoTip')); };
+  $('bOpen').onclick = () => connect(''); $('bJoin').onclick = () => { audioOn(); card('join'); };
+  $('bBack').onclick = () => { const at = duoB.dataset.at; leaveDuo(); if (at === 'pick') { duoB.hidden = true; document.body.classList.remove('lobby'); } else card('pick', T('duoTip')); };
+  $('bSwap').onclick = swap; $('bGo').onclick = () => { audioOn(); round(duo.map); };
+  document.querySelectorAll('#duo [data-map]').forEach(e => { e.onclick = () => chooseMap(e.dataset.map); });
+  $('bShare').hidden = !/^http/.test(location.protocol);
+  $('bShare').onclick = async () => {
+    const url = location.origin + location.pathname + '?room=' + duo.code;
+    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ title: T('title'), url }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); copied = true; if (duo) lobby(); } catch (e) { $('duoMsg').textContent = url; }
+  };
+  // 点小伙伴发来的网址进来的：直接进房间
+  function fromLink() { const c = (location.search.match(/[?&]room=(\d{4})\b/) || [])[1]; if (c) connect(c); }
+
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (ac) ac.suspend(); } else if (ac && !muted) ac.resume().catch(() => {}); });
   addEventListener('blur', release);
   // 电脑上点一下画面也能开枪
@@ -485,7 +641,7 @@
     if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
     if (ev.type === 'join') puff(c.x, 1.3, c.z, ['#6fd0ff', '#ffe45a', '#ffffff'], 16, { speed: 2.2, up: 2.6, size: 0.11, life: 0.7 });
     if (ev.type === 'bolt' && ev.pts.some(q => inView(...q))) {   // 你自己的闪电粗一点、排在最前面；帮手的细一点
-      if (Math.hypot(ev.pts[0][0] - me.x, ev.pts[0][2] - me.z) < 1) arcs.unshift({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
+      if (c === me) arcs.unshift({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
       else arcs.push({ pts: ev.pts, life: 0.28, next: 0.1, amp: 0.45, w: 0.07 });
     }
     if (ev.type === 'hit' && ev.how === 'ice') puff(c.x, 1.2, c.z, ['#ffffff', '#bdeaff', '#7fdcff'], 12, { speed: 2.4, up: 1.6, size: 0.11 });
@@ -498,9 +654,10 @@
     }
     if (ev.type === 'spawn') puff(c.x, 0.4, c.z, ['#7bdc3a', '#4d9c2c'], 10, { speed: 1.6, up: 2, size: 0.13 });
     if (quiet) return;
+    const mine = c === me || (c && c.team && c.boss === game.me);
     if (ev.type === 'horde') banner(T('horde'), 2200, 'warn');
-    if ((ev.type === 'join' || ev.type === 'cure') && !palTip) { palTip = true; banner(T('pal'), 1700); }
-    if (ev.type === 'perch' && perchTips < 2) { perchTips++; banner(T('perch'), 1300); }
+    if ((ev.type === 'join' || ev.type === 'cure') && mine && !palTip) { palTip = true; banner(T('pal'), 1700); }
+    if (ev.type === 'perch' && c === me && perchTips < 2) { perchTips++; banner(T('perch'), 1300); }
     if (ev.type === 'win') { state = 'end'; endT = 0; release(); }
   }
 
@@ -513,8 +670,9 @@
     const crowd = game.team.length > 14, pz = game.player.z;
     const trail = Math.min(7, 130 / (game.team.length + 1));   // 帮手越多，每人身后的小点越少
     for (const r of rings) r.visible = false;
+    boy.kid.root.visible = girl.kid.root.visible = markF.boy.visible = markF.girl.visible = false;
     for (const c of game.chars) {
-      const isP = c.kind === 'player', v = isP ? hero : view[c.look], undead = c.kind === 'zombie' || c.kind === 'gone' || (c.kind === 'turning' && c.turn < 0.55);
+      const isP = c.kind === 'player', isMe = c === game.player, v = isP ? (isGirl(c) ? girl : boy) : view[c.look], undead = c.kind === 'zombie' || c.kind === 'gone' || (c.kind === 'turning' && c.turn < 0.55);
       const r = undead ? v.zombie : v.kid, other = undead ? v.kid : v.zombie;
       if (other) other.root.visible = false;
       c.air = (c.air || 0) + ((c.ground ? 0 : 1) - (c.air || 0)) * (1 - Math.exp(-9 * dt));
@@ -557,13 +715,18 @@
       r.root.updateMatrixWorld(true); shades = r.shade(shadeM, shades);
       if (!seen) continue;
       if (!undead && map === 'sea') { helmM.setMatrixAt(helms++, m4.multiplyMatrices(r.head.matrixWorld, helmAt)); }
-      if (isP) {
+      if (isP && !isMe) {
+        const m = markF[isGirl(c) ? 'girl' : 'boy']; m.visible = true; m.position.set(c.x, c.y + 2.95 + Math.sin(clockT * 4 + 1) * 0.1, c.z); m.scale.setScalar(1.15);
+      }
+      if (isMe) {
         // 光圈画在脚下能站的地方；下面是房顶、云朵这类停靠点时变成金色
         const h = Sim.supportAt(c.x, c.z, c.y); spot.visible = h !== null;
         if (h !== null) { spot.position.set(c.x, h + 0.06, c.z); spot.material.color.set(h > 0.1 ? '#ffd22e' : '#4cc4ff'); spot.scale.setScalar(1 + Math.min(0.5, (c.y - h) * 0.05)); }
-        const big = Math.min(1, game.team.length / 5 - 0.6); mark.visible = big > 0 && state !== 'menu';
+        const big = game.players.length > 1 ? 1 : Math.min(1, game.team.length / 5 - 0.6); mark.visible = big > 0 && state !== 'menu';
         if (mark.visible) { mark.position.set(c.x, c.y + 2.85 + Math.sin(clockT * 4) * 0.1, c.z); mark.scale.setScalar(0.95 * big); }
-        if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, ['#bff0ff', '#6fd0ff', '#ffffff'], 1, map === 'sea' ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
+      }
+      if (isP) {
+        if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, isGirl(c) ? ['#ffd3e6', '#ff9cc8', '#ffffff'] : ['#bff0ff', '#6fd0ff', '#ffffff'], 1, map === 'sea' ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
       } else {
         if (c.team && !c.ground && Math.random() < dt * trail) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
         if (c.kind === 'kid' && c.alarm > 0.25) {
@@ -627,14 +790,16 @@
         if (countN > 0) { banner(countN, 600, 'num'); SFX.beep(); } else { banner(T('go'), 900); SFX.go(); state = 'play'; }
       }
     } else if (state === 'play') {
-      game.step(dt, input()); hud();
+      const i = input();
+      if (duo && duo.on) duoStep(dt, i); else game.step(dt, i);
+      hud();
       if (!tipDone && game.t > 12) { tipDone = true; document.body.classList.add('nohow'); }   // 说明牌看完就收起来，点 ? 再打开
     }
     else if (state === 'end') {
       const before = endT; endT += dt;
       if (Math.random() < dt * 14) puff(look.x + (Math.random() - 0.5) * 16, look.y + 6.5, look.z + (Math.random() - 0.5) * 8, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e'], 5, { speed: 1.5, up: -0.5, g: 2.5, size: 0.13, life: 2.4, spread: 3 });
       for (const c of game.chars) { c.vx *= 0.9; c.vz *= 0.9; if (c.kind === 'gone') c.die = Math.max(0, c.die - dt); }
-      const pl = game.player; if (!pl.ground) { const h = Sim.supportAt(pl.x, pl.z, pl.y) || 0; pl.y = Math.max(h, pl.y - dt * 5); pl.ground = pl.y === h; }
+      for (const pl of game.players) if (!pl.ground) { const h = Sim.supportAt(pl.x, pl.z, pl.y) || 0; pl.y = Math.max(h, pl.y - dt * 5); pl.ground = pl.y === h; }
       if (before < 1.3 && endT >= 1.3) finish();
     }
     drawCam(dt);
@@ -658,7 +823,7 @@
     for (let i = 0; i < 3; i++) M.tint(view[i].zombie, null);
     packs.forEach((m, i) => { m.count = old[i]; });
   }
-  newGame(); hud(); warm();
-  window.zombieTag = { get game() { return game; }, get state() { return state; }, get map() { return map; }, get world() { return world; }, info: renderer.info };
+  newGame(); hud(); warm(); fromLink();
+  window.zombieTag = { get game() { return game; }, get duo() { return duo; }, get state() { return state; }, get map() { return map; }, get world() { return world; }, info: renderer.info };
   requestAnimationFrame(frame);
 }

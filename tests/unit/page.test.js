@@ -55,3 +55,9 @@ test('版本号是最新的（平板才不会拿旧文件）', () => {
   const v = version(ROOT), old = files.filter(a => a.v !== v);
   assert.ok(!old.length, `\n  改了 js 或 css，还没换版本号。请运行：npm run stamp\n  现在应该是 ?v=${v}，这些还是旧的：${old.map(a => `${a.file}?v=${a.v}`).join('，')}\n`);
 });
+
+test('main.js 里的函数名没有盖住浏览器自带的东西', () => {
+  const own = ['screen', 'open', 'close', 'stop', 'focus', 'blur', 'print', 'find', 'scroll', 'history', 'location', 'name', 'status', 'top', 'self', 'parent', 'length', 'event', 'origin', 'fetch', 'alert', 'confirm', 'performance', 'crypto', 'navigator'];
+  const bad = [...main.matchAll(/^ {2}(?:async )?function (\w+)\(/gm)].map(m => m[1]).filter(n => own.includes(n));
+  assert.ok(!bad.length, '这些名字会盖住浏览器自带的：' + bad);
+});

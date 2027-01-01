@@ -9,7 +9,7 @@
 | `npm test` | 每次改完都跑 | 10 秒 | 只要 Node 22 以上 |
 | `npm run stamp` | 改了 js 或 css，交出去之前 | 一下子 | 无 |
 | `npm run test:web` | 准备交出去之前 | 一分多钟 | 先运行一次 `npm install`，电脑上有 Chrome |
-| `npm run test:ipad` | 发布到网上之前 | 六分钟左右 | Mac、Xcode 和它的 iOS 模拟器 |
+| `npm run test:ipad` | 发布到网上之前 | 八分钟左右 | Mac、Xcode 和它的 iOS 模拟器 |
 | `npm run balance` | 想调难度时 | 一分钟 | 无 |
 
 顺序：改代码 → `npm test` → `npm run stamp` → `npm run test:web` → `npm run test:ipad` → 发布。
@@ -24,6 +24,7 @@
 - `tag` 谁碰到谁会怎样，一局怎么结束
 - `guns` 四种枪
 - `helpers` 帮手跟着走、飞、停、打
+- `duo` 两个人玩：规则，还有两台设备看到的一不一样（模拟网络延迟，不用联网）
 - `spawn` 开局和新僵尸出现的位置、人数
 - `maps` 地图数据。改地图先看它
 - `soak-*` 乱按玩很多局，看有没有人卡住、出界、坏数字
@@ -33,12 +34,13 @@
 **`tests/web/`（`npm run test:web`）** 真的 Chrome，五种屏幕、两张地图，从菜单玩到结束。会查界面有没有重叠、走到哪都看得见自己、画面会不会太重。
 
 - `npm run test:web -- --size=ipad --map=sea` 只跑一种。大小有 `desktop` `ipad` `ipad-tall` `phone` `phone-tall`
+- `--duo` 只测两个人玩：开两个网页，真的连起来，开房间、加入、掉线再回来、一个人离开
 - `--shots` 每一步都截图；不加就只在出错时截图。图在 `tests/out/web`
 - `--fonts` 用网上的字体（平时不上网，用电脑自带的字）
 - `--pages=1` 电脑忙的时候，一次只开一个网页（平时三个）
 - `--times` 显示每一步用了几秒
 
-**`tests/ipad/`（`npm run test:ipad`）** 新建一台模拟 iPad，用真的 Safari，真的点屏幕，横屏竖屏都跑，最后把这台 iPad 删掉。图和记录在 `tests/out/ipad`。加 `-- --only=landscape` 只跑横屏。跑的时候别开别的模拟器。
+**`tests/ipad/`（`npm run test:ipad`）** 新建一台模拟 iPad，用真的 Safari，真的点屏幕，横屏竖屏都跑，最后把这台 iPad 删掉。图和记录在 `tests/out/ipad`。最后再和电脑上的 Chrome 两个人玩一次（所以也要先 `npm install`）。加 `-- --only=landscape` 只跑横屏，`-- --only=duo` 只跑两个人玩。跑的时候别开别的模拟器。
 
 **`npm run balance`** 让几种自动玩家各玩很多局，打印一张表。`npm run balance -- 10 '{"zombieSlow":2}'` 可以临时改一个数字试试，不会改到游戏。
 
@@ -69,4 +71,5 @@
 
 - 真的 iPad：速度、发热、手感。模拟器里的快慢只能用来前后比较
 - 声音
+- 两个人玩时真的网络：测试用的是自己电脑上的“介绍服务器”（`tests/lib/introduce.js`）。真的游戏用 PeerJS 的公共服务器，两台设备不在同一个 Wi-Fi 时，有的网络会连不上
 - 好不好看、好不好玩

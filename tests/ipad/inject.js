@@ -1,7 +1,8 @@
 // 在 iPad 的网页里跑。?id=名字 只报告现在的情况，等别人来点；再加 &auto=1 就自己从头检查一遍
 (() => {
   const Q = new URLSearchParams(location.search), id = Q.get('id') || 'x', $ = s => document.querySelector(s);
-  let chain = Promise.resolve();
+  window.ZT_PEER = { host: '127.0.0.1', port: +location.port, path: '/', secure: false, config: { iceServers: [] } };   // 两个人玩：用自己电脑上的介绍服务器
+  let chain = Promise.resolve(); const last = [];   // last：最近收到的触摸，漏点时好查原因
   const log = (...a) => { const t = id + ' ' + a.map(v => typeof v === 'string' ? v : JSON.stringify(v)).join(' '); return chain = chain.then(() => fetch('/log', { method: 'POST', body: t }).catch(() => {})); };
   addEventListener('error', e => log('ERROR', e.message || '打不开 ' + (e.target.src || e.target.href)), true);
   addEventListener('unhandledrejection', e => log('ERROR', String(e.reason)));
@@ -18,8 +19,8 @@
   // 按钮在整个屏幕的哪里（0 到 1），要算上 Safari 上面那一条
   function report() {
     const H = innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), at = {};
-    for (const [k, s] of Object.entries({ sea: '#maps [data-map=sea]', start: '#bStart', fly: '#fly', shoot: '#shoot', ice: '#guns button:nth-child(2)', pad: '#pad', pause: '#bPause', other: '#paused .other' })) { const p = mid(s); if (p) at[k] = [p[0] / innerWidth, (p[1] + H - innerHeight) / H]; }
-    return fetch('/state?id=' + id, { method: 'POST', body: JSON.stringify({ ...T.info, gun: T.g.gun, top: T.top, shotsFired: T.fired, finished: !!T.done, wide: innerWidth > innerHeight, at }) }).catch(() => {});
+    for (const [k, s] of Object.entries({ sea: '#maps [data-map=sea]', start: '#bStart', fly: '#fly', shoot: '#shoot', ice: '#guns button:nth-child(2)', pad: '#pad', pause: '#bPause', other: '#paused .other', duo: '#bDuo', open: '#bOpen', go: '#bGo', resume: '#bResume' })) { const p = mid(s); if (p) at[k] = [p[0] / innerWidth, (p[1] + H - innerHeight) / H]; }
+    return fetch('/state?id=' + id, { method: 'POST', body: JSON.stringify({ ...T.info, gun: T.g.gun, top: T.top, shotsFired: T.fired, finished: !!T.done, last: last.join('；'), code: zombieTag.duo ? zombieTag.duo.code : '', up: !!(zombieTag.duo && zombieTag.duo.up), players: T.g.players.length, friendTop: T.friendTop, wide: innerWidth > innerHeight, at }) }).catch(() => {});
   }
 
   async function auto() {
@@ -51,9 +52,11 @@
 
   addEventListener('load', async () => {
     if (!window.zombieTag) { await log('FAIL 游戏没有打开'); return log('DONE'); }
-    T.top = 0; T.fired = 0;
-    (function watch() { T.top = Math.max(T.top, T.g.player.y); if (T.g.cool > 0) T.fired++; requestAnimationFrame(watch); })();
+    T.top = 0; T.fired = 0; T.friendTop = 0;
+    (function watch() { const f = T.g.players.find(p => p !== T.g.player); if (f) T.friendTop = Math.max(T.friendTop, f.y); T.top = Math.max(T.top, T.g.player.y); if (T.g.cool > 0) T.fired++; requestAnimationFrame(watch); })();
     setInterval(report, 250);
+    for (const t of ['pointerdown', 'pointercancel', 'click']) addEventListener(t, e => { const b = e.target.closest && e.target.closest('button'); last.push(`${t} ${(b && (b.id || b.dataset.map)) || e.target.id || e.target.tagName} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${Math.round(performance.now())}毫秒`); last.splice(0, last.length - 6); }, true);
+    if (id.startsWith('duo')) until(() => T.g.players.length === 2 && zombieTag.state === 'play' && T.g.t > 1, 60000).then(async ok => { if (ok) log('每秒画面：两个人玩', await fps(3000)); });
     if (!Q.get('auto')) return;
     try { await wait(500); await auto(); } catch (e) { await log('FAIL 测试停下来了', e.stack || String(e)); }
     await log('DONE'); T.done = true;

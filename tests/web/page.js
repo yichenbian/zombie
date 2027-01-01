@@ -13,7 +13,7 @@
 
     // 场上只留玩家，和远处角落里一个不动的僵尸（一个都没有的话，马上会来新的）
     alone(x, z) {
-      const g = T.g, F = Sim.FIELD; g.nextZombie = 1e9; g.team.length = 0; g.shots.length = 0;
+      const g = T.g, F = Sim.FIELD; g.nextZombie = 1e9; for (const p of g.players) p.pals.length = 0; g.shots.length = 0;
       for (const c of g.chars) if (c.kind !== 'player') Object.assign(c, { kind: 'gone', die: 0, team: false, fx: null });
       T.put('zombie', x > 0 ? F.x0 + 1 : F.x1 - 1, z > (F.z0 + F.z1) / 2 ? F.z0 + 1 : F.z1 - 1);
       T.move(x, 0, z);
