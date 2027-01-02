@@ -84,6 +84,16 @@
   ];
   // 演示时转一圈，把每一块都看到
   const STOPS = [[0, 5, 0], [-1, -17.6, 4.7], [-11, -3, 12], [-31, 1.5, 2.7], [-35, 17, 2.5], [-24.5, 21, 2.5], [0, 25, 1.25], [18, 25, 15], [31.5, 23.5, 1.45], [33, 8.5, 0.82], [31, -5, 2.05], [17.5, -16.6, 4.2], [9, -5, 13.5]];
-  const map = { OBST, ROCKS, FLOAT, SHIP, SUB, GATES, TEMPLE, LEDGE, PERCH, SOLID, STOPS, rise: 6.8, fall: 4 };
+  // 能玩的东西：说明见 map-school.js
+  const TOYS = {
+    g: 8,
+    BALLS: [{ kind: 'soccer', x: 11, z: 1.5, r: 0.32 }, { kind: 'soccer', x: -17.4, z: 0.3, r: 0.32 }, { kind: 'hoop', x: 9, z: 9.5, r: 0.36 }, { kind: 'big', x: 11.8, z: 15.5, r: 1.1 }],
+    GOALS: GATES.map(([x, z]) => ({ x, z, w: 2.9, h: 4, nx: 0, nz: 1 })),   // 从两根柱子中间踢过去
+    AIM: { x: 13, z: 6.5, y: 0.8, keep: true },   // 珍珠投进大贝壳；keep：进了就留在里面一会儿
+    PADS: [{ x: -3.5, z: -2.5, r: 1.5 }, { x: -24, z: 1, r: 1.5 }, { x: 27.5, z: 14.5, r: 1.5 }, { x: -38.5, z: 24, r: 1.5 }],
+    PINS: { x: 12, z: 23.5 },
+    AIR: [[4.5, 5, 1], [-7, 7, 0.5], [9, 8.5, 8], [-3.5, 9, -3], [19, 6, 0], [31, 6.5, -4], [37, 9, 6], [-24, 8.5, 1], [-33, 7.5, -7], [-31, 6, 22], [-22, 7, 30], [-4, 6, 26], [16.5, 6.5, 20], [30, 7, 27]]
+  };
+  const map = { TOYS, OBST, ROCKS, FLOAT, SHIP, SUB, GATES, TEMPLE, LEDGE, PERCH, SOLID, STOPS, rise: 6.8, fall: 4 };
   if (typeof module !== 'undefined') module.exports = map; else (root.MapData = root.MapData || {}).sea = map;
 })(this);

@@ -36,6 +36,11 @@
       await ok(await until(() => z.map === m && z.state === 'play', 40000), m + ' 开始玩');
       lay(m, HUD);
       T.alone(s.x, s.z); point('#fly', 'pointerdown', 11); await ok(await until(() => T.info.y > 8), m + ' 按住能升高', T.info.y.toFixed(1)); point('#fly', 'pointerup', 11); await ok(await until(() => T.info.ground), m + ' 松手能落下');
+      const D = Sim.MAPS[m].TOYS, g = D.GOALS[0], q = D.PADS[0], a = D.AIR[0];
+      T.alone(q.x, q.z); await ok(await until(() => T.info.y > 6), m + ' 蹦床能弹起来', T.info.y.toFixed(1));
+      T.alone(s.x, s.z); T.move(g.x + g.nx * 5, 0, g.z + g.nz * 5); Object.assign(T.g.balls[0], { x: g.x + g.nx * 3, z: g.z + g.nz * 3, y: 0, vx: -g.nx * 10, vy: 0, vz: -g.nz * 10, rest: 0, throwT: 0, wait: 0, hot: 3, by: T.g.player });
+      await ok(await until(() => $('#banner').classList.contains('on') && $('#banner').textContent === (document.documentElement.lang === 'en' ? { school: 'Goal!', sea: 'It’s in!' } : { school: '进球啦！', sea: '进啦！' })[m]), m + ' 进球会庆祝', $('#banner').textContent);
+      T.move(a[0], a[1] - 1, a[2]); await ok(await until(() => T.g.air[0] > 0), m + ' 气球会破');
       for (let i = 0; i < 4; i++) {
         T.alone(s.x, s.z); T.put('zombie', s.x + 4, s.z); const k = T.g.kills;
         point(`#guns button:nth-child(${i + 1})`, 'pointerdown', 13); point('#shoot', 'pointerdown', 14); await ok(await until(() => T.g.kills > k), m + ' 枪 ' + Sim.GUNS[i].id); point('#shoot', 'pointerup', 14);

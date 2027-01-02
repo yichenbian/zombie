@@ -684,10 +684,6 @@
     const VENT = [[-8, 1.5, 4], SPOUT, [3.5, 1.5, -4.5], [13, 1.2, 6], ...H, SPOUT, [-16.5, 3.3, 4.5], [17, 4.3, -16.6], [2, 2, -14.4], SPOUT, [24, 2.2, -8], [33, 1.2, 8], [31, 2, -5], [-43.8, 0, 9], [43.8, 0, 8], [31.5, 1.6, 23.5], [-36, 1.5, -14.5]], NB = 120;
     const bub = [...Array(NB)].map((_, i) => ({ v: VENT[i % VENT.length], p: rnd() * 14, s: 0.08 + rnd() * 0.16, w: rnd() * 6, k: 1.1 + rnd() * 0.8 })), bubM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 5), Models.bubbleMat(), NB); bubM.frustumCulled = false; scene.add(bubM);
 
-    // 沙滩球
-    const ballTex = canvas(256, 128, (g, w, h) => { ['#ff5a6e', '#ffffff', '#ffd93c', '#ffffff', '#4ac0ff', '#ffffff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 6, 0, w / 6 + 1, h); }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9); });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshLambertMaterial({ map: ballTex })); ball.castShadow = true; scene.add(ball);
-
     const o = new THREE.Object3D();
     function tick(t) {
       T.value = t; aim(); for (const f of moving) f(t);
@@ -702,6 +698,6 @@
       fishM.instanceMatrix.needsUpdate = crabM.instanceMatrix.needsUpdate = bubM.instanceMatrix.needsUpdate = true;
     }
     tick(0);
-    return { root: scene, ball, tick, sky: '#2f9ed6', fog: ['#2f9ed6', 30, 74], hemi: ['#d2eeff', '#b0a8b8', 1.7], sun: ['#fff1dc', 2.45] };
+    return { root: scene, tick, sky: '#2f9ed6', fog: ['#2f9ed6', 30, 74], hemi: ['#d2eeff', '#b0a8b8', 1.7], sun: ['#fff1dc', 2.45] };
   };
 })();

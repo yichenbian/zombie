@@ -18,7 +18,7 @@
       T.put('zombie', x > 0 ? F.x0 + 1 : F.x1 - 1, z > (F.z0 + F.z1) / 2 ? F.z0 + 1 : F.z1 - 1);
       T.move(x, 0, z);
     },
-    move(x, y, z) { Object.assign(T.g.player, { x, y, z, vx: 0, vy: 0, vz: 0, ground: y === 0 }); },
+    move(x, y, z) { Object.assign(T.g.player, { x, y, z, vx: 0, vy: 0, vz: 0, boost: 0, ground: y === 0 }); },
     put(kind, x, z) { const c = T.g.chars.find(c => c.kind === 'gone'); return Object.assign(c, { kind, die: 0, x, z, y: 0, vx: 0, vz: 0, fx: null, fxT: 0, team: false, safe: 0, full: 0, hunt: false, alarm: 0, stun: kind === 'zombie' ? 1e9 : 0 }); },
     // 所有人都出来，围着玩家：每 every 个里有一个站着的僵尸，其他都是帮手。画面最忙的时候
     crowd(every = 3) {
@@ -63,6 +63,9 @@
     async cost() { await nextFrame(); const r = zombieTag.info.render; return { calls: r.calls, tris: r.triangles }; }
   };
 
+  // 中间大字出现过什么，都记下来：字很快就消失，电脑忙的时候等着看会错过
+  T.said = [];
+  addEventListener('load', () => { const b = document.querySelector('#banner'); new MutationObserver(() => { if (b.classList.contains('on')) T.said.push(b.textContent); }).observe(b, { attributes: true, childList: true }); });
   // 记住游戏的镜头（它没有放到 window 上）
   addEventListener('load', () => {
     if (!window.THREE) return;

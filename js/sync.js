@@ -3,8 +3,8 @@
 (function (root) {
   const Sim = typeof module !== 'undefined' ? require('./sim.js') : root.Sim;
   const KIND = ['gone', 'kid', 'zombie', 'turning', 'player'], FX = [null, 'ice', 'bolt', 'fire'], HOW = [null, 'star', 'ice', 'bolt', 'fire'];
-  const EVENT = ['takeoff', 'land', 'perch', 'shoot', 'bolt', 'hit', 'pop', 'thaw', 'spawn', 'tag', 'turned', 'cure', 'join', 'horde', 'kick', 'win'];
-  const WORLD = 1, ME = 2, HEAD = 9, LAG = 0.1;   // LAG：别人的动作晚 0.1 秒播，网络抖一下也不会一卡一卡
+  const EVENT = ['takeoff', 'land', 'perch', 'shoot', 'bolt', 'hit', 'pop', 'thaw', 'spawn', 'tag', 'turned', 'cure', 'join', 'horde', 'kick', 'win', 'bounce', 'goal', 'strike', 'knock', 'burst'], AT = ['goal', 'strike', 'knock', 'burst'];   // AT：要带上在哪里
+  const WORLD = 1, ME = 2, HEAD = 10, LAG = 0.1;   // LAG：别人的动作晚 0.1 秒播，网络抖一下也不会一卡一卡
   const cm = v => Math.round(Math.max(-320, Math.min(320, v)) * 100), mil = v => Math.round(Math.max(-32, Math.min(32, v)) * 1000), turn = a => mil(Math.atan2(Math.sin(a), Math.cos(a)));
   const lerp = (a, b, k) => a + (b - a) * k, spin = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -14,11 +14,14 @@
       const t = EVENT.indexOf(e.type); if (t < 0) continue;
       out.push(t, e.c ? G.chars.indexOf(e.c) : -1, Math.max(0, HOW.indexOf(e.how || null)));
       if (e.type === 'shoot') out.push(+e.pal, mil(e.dx), mil(e.dy), mil(e.dz));
+      if (AT.includes(e.type)) out.push(cm(e.x), cm(e.y), cm(e.z));
       if (e.type === 'bolt') { out.push(e.pts.length); for (const p of e.pts) out.push(cm(p[0]), cm(p[1]), cm(p[2])); }
     }
   }
   function pack(G, evs = []) {
-    const b = G.ball, o = [WORLD, Math.round(G.t * 100), Math.round(G.time * 100), G.saved, G.kills, +!!G.over + +!!G.allSaved * 2, cm(b.x), cm(b.z), G.chars.length];
+    const bits = (l, on) => l.reduce((n, v, i) => n + (on(v) ? 1 << i : 0), 0);   // 球瓶倒没倒、气球破没破，一个占一位（最多 15 个）
+    const o = [WORLD, Math.round(G.t * 100), Math.round(G.time * 100), G.saved, G.kills, +!!G.over + +!!G.allSaved * 2, bits(G.pins, p => p.down), bits(G.air, t => t > 0), G.balls.length, G.chars.length];
+    for (const b of G.balls) o.push(cm(b.x), cm(b.y), cm(b.z));
     for (const c of G.chars) {
       const dead = c.kind === 'gone', fx = Math.max(0, FX.indexOf(c.fx));
       if (dead && c.die <= 0) { o.push(0); continue; }
@@ -31,9 +34,10 @@
   function read(buf) {
     const a = new Int16Array(buf);
     if (a[0] !== WORLD) return null;
-    const s = { t: a[1] / 100, time: a[2] / 100, saved: a[3], kills: a[4], over: a[5] & 1, all: a[5] & 2, bx: a[6] / 100, bz: a[7] / 100, chars: [], events: [] };
+    const s = { t: a[1] / 100, time: a[2] / 100, saved: a[3], kills: a[4], over: a[5] & 1, all: a[5] & 2, pins: a[6], air: a[7], balls: [], chars: [], events: [] };
     let i = HEAD;
-    for (let n = 0; n < a[8]; n++) {
+    for (let n = 0; n < a[8]; n++, i += 3) s.balls.push({ x: a[i] / 100, y: a[i + 1] / 100, z: a[i + 2] / 100 });
+    for (let n = 0; n < a[9]; n++) {
       const f = a[i++]; if (!f) { s.chars.push(null); continue; }
       const q = f >> 3;
       s.chars.push({ kind: KIND[f & 7], team: !!(q & 2), boss: q >> 2 & 1, ground: !!(q & 8), reach: !!(q & 16), fx: FX[q >> 5 & 3], aim: !!(q & 128),
@@ -43,6 +47,7 @@
     while (i < a.length) {
       const e = { type: EVENT[a[i]], i: a[i + 1], how: HOW[a[i + 2]] || undefined }; i += 3;
       if (e.type === 'shoot') { e.pal = !!a[i]; e.dx = a[i + 1] / 1000; e.dy = a[i + 2] / 1000; e.dz = a[i + 3] / 1000; i += 4; }
+      if (AT.includes(e.type)) { e.x = a[i] / 100; e.y = a[i + 1] / 100; e.z = a[i + 2] / 100; i += 3; }
       if (e.type === 'bolt') { e.pts = []; for (let n = a[i++]; n > 0; n--, i += 3) e.pts.push([a[i] / 100, a[i + 1] / 100, a[i + 2] / 100]); }
       s.events.push(e);
     }
@@ -72,7 +77,7 @@
     const me = () => G.player;
     const bosses = () => { for (const p of G.players) p.pals.length = 0; for (const c of G.chars) if (c.team && c.kind === 'kid') G.players[c.boss].pals.push(c); };
     function hear(buf) {
-      const s = read(buf); if (!s || s.chars.length !== G.chars.length) return;
+      const s = read(buf); if (!s || s.chars.length !== G.chars.length || s.balls.length !== G.balls.length) return;
       q.push(s);
       if (!placed) {   // 第一次：自己也站到对方说的位置（中途断了再连回来，就接着原来的地方）
         placed = true; clock = s.t; const a = s.chars[G.chars.indexOf(me())];
@@ -82,7 +87,7 @@
     function fire(s) {
       for (const e of s.events.splice(0)) {   // 每件事只演一次
         const c = G.chars[e.i], own = c === me();
-        if (own && (e.type === 'takeoff' || e.type === 'land' || e.type === 'perch')) continue;   // 自己的已经当场演过了
+        if (own && (e.type === 'takeoff' || e.type === 'land' || e.type === 'perch' || e.type === 'bounce')) continue;   // 自己的已经当场演过了
         if (e.type === 'shoot' && c) {
           if (e.how !== 'bolt') G.shots.push({ g: Sim.GUNS.find(g => g.id === e.how), x: c.x + e.dx * 0.5, y: c.y + 0.95, z: c.z + e.dz * 0.5, dx: e.dx, dy: e.dy, dz: e.dz, life: 1.1 });
           if (own) Object.assign(c, { aim: 0.4, aimY: Math.asin(Math.max(-1, Math.min(1, e.dy))), face: Math.hypot(e.dx, e.dz) > 0.05 ? Math.atan2(e.dx, e.dz) : c.face });
@@ -106,9 +111,12 @@
         } else put(c, u, v, Math.hypot(v.x - u.x, v.z - u.z) > 5 ? Math.round(k) : k);
         if (c.team && c.boss === G.me && close) { c.x += ox; c.y = Math.max(0, c.y + oy); c.z += oz; }
       });
-      G.ball.vx = G.ball.vz = 0; const bx = lerp(a.bx, b.bx, k), bz = lerp(a.bz, b.bz, k), gap = Math.max(0.01, b.t - a.t);
-      if (a !== b) { G.ball.vx = (b.bx - a.bx) / gap; G.ball.vz = (b.bz - a.bz) / gap; }
-      G.ball.x = bx; G.ball.z = bz;
+      const gap = Math.max(0.01, b.t - a.t);
+      G.balls.forEach((q, i) => {
+        const u = a.balls[i], v = b.balls[i], jump = Math.hypot(v.x - u.x, v.z - u.z) > 3, h = jump ? Math.round(k) : k;   // 球回到原来的地方：直接跳过去
+        q.x = lerp(u.x, v.x, h); q.y = lerp(u.y, v.y, h); q.z = lerp(u.z, v.z, h); q.vx = a === b || jump ? 0 : (v.x - u.x) / gap; q.vz = a === b || jump ? 0 : (v.z - u.z) / gap;
+      });
+      const now = k < 1 ? a : b; G.pins.forEach((p, i) => { p.down = !!(now.pins >> i & 1); }); G.air.forEach((_, i) => { G.air[i] = now.air >> i & 1; });
       const s = k < 1 ? a : b; G.saved = s.saved; G.kills = s.kills; G.t = lerp(a.t, b.t, k); G.time = lerp(a.time, b.time, k);
       bosses(); G.zombies = 0; G.kidsLeft = 0;
       for (const c of G.chars) { G.zombies += c.kind === 'zombie'; G.kidsLeft += c.kind === 'kid' || c.kind === 'turning'; }

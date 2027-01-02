@@ -88,7 +88,7 @@ for (const map of MAP_IDS) describe(map, () => {
       });
       assert.ok(worst < 1.2, `有人的位置对不上，差 ${worst.toFixed(2)} 米`); assert.ok(far < 2.5, `加入的人在两边差 ${far.toFixed(2)} 米`);
       assert.ok(w.guest.over && w.host.over); assert.deepEqual([w.guest.saved, w.guest.kills, !!w.guest.allSaved], [w.host.saved, w.host.kills, !!w.host.allSaved]);
-      const own = new Set(['takeoff', 'land', 'perch']), count = (l, c1) => { const m = {}; for (const e of l) if (!(own.has(e.type) && e.c === c1)) m[e.type] = (m[e.type] || 0) + 1; return m; };
+      const own = new Set(['takeoff', 'land', 'perch', 'bounce']), count = (l, c1) => { const m = {}; for (const e of l) if (!(own.has(e.type) && e.c === c1)) m[e.type] = (m[e.type] || 0) + 1; return m; };
       assert.deepEqual(count(w.got, w.guest.player), count(w.sent, w.host.players[1])); assert.equal(w.got.filter(e => e.type === 'win').length, 1);
     }
   });
@@ -98,6 +98,21 @@ for (const map of MAP_IDS) describe(map, () => {
     w.run(0.1, NO, { x: 1 }); assert.ok(p.x > x + 0.2, '按了没有马上动'); w.run(1, NO, { x: 1, fly: true }); assert.ok(p.y > 3);
     const c = w.guest.team[0]; assert.ok(dist(c, p) < 3.5 && Math.abs(c.y - p.y) < 2.5, `帮手落在后面了 ${dist(c, p)}`);
     w.run(2); assert.ok(dist(w.host.players[1], p) < 0.1, '停下来以后，两边的位置应该一样');
+  });
+  test('球、球瓶、气球：两台看到的一样，加入的人也能玩', () => {
+    const T = Sim.MAPS[map].TOYS, w = pair(map, { prepare: G => { G.nextZombie = 1e9; G.chars.forEach(c => { if (c.kind !== 'player') hide(c); }); const [p, q] = G.players; Object.assign(p, { x: T.PINS.x, z: T.PINS.z - 2 }); Object.assign(q, { x: T.PADS[0].x - 4, z: T.PADS[0].z }); Object.assign(G.balls[0], { x: q.x + 0.9, z: q.z }); } });
+    w.run(0.3); w.run(0.5, { z: 1 }, { x: 1 }); w.run(1);
+    const ball = w.host.balls[0]; assert.ok(ball.by === w.host.players[1] && ball.x > T.PADS[0].x - 2, '加入的人踢不动球');
+    assert.ok(w.host.pins.some(p => p.down), '球瓶没倒'); assert.deepEqual(w.guest.pins.map(p => p.down), w.host.pins.map(p => p.down));
+    w.guest.balls.forEach((b, i) => assert.ok(Math.hypot(b.x - w.host.balls[i].x, b.z - w.host.balls[i].z) < 1.5, '球的位置对不上'));
+    const [x, y, z] = T.AIR[0]; Object.assign(w.guest.player, { x, y: y - 1, z, vx: 0, vy: 0, vz: 0, ground: false }); w.run(0.5);
+    assert.ok(w.host.air[0] > 0 && w.guest.air[0] > 0, '气球没破'); for (const t of ['knock', 'burst']) assert.equal(w.got.filter(e => e.type === t).length, w.sent.filter(e => e.type === t).length, t);
+    assert.ok(w.got.some(e => e.type === 'burst' && Math.abs(e.x - x) < 0.02 && Math.abs(e.y - y) < 0.02));
+  });
+  test('加入的人踩到蹦床，马上就弹起来，两边都看得到', () => {
+    const q = Sim.MAPS[map].TOYS.PADS[1], w = pair(map, { delay: 0.1, prepare: G => { G.nextZombie = 1e9; G.chars.forEach(c => { if (c.kind !== 'player') hide(c); }); Object.assign(G.players[1], { x: q.x - 2.2, z: q.z }); } });
+    w.run(0.5); let t = 0, top = 0; w.run(0.5, NO, { x: 1 }, () => { t += w.guest.player.y > 0.5 ? 1 / HZ : 0; }); assert.ok(t > 0.15, '没有马上弹'); w.run(0.6, NO, NO, () => { top = Math.max(top, w.host.players[1].y); });
+    assert.ok(top > 5, '开房间的那台没看到他弹起来'); assert.equal(w.got.filter(e => e.type === 'bounce').length, 1);
   });
   test('加入的人只点一下“打”，也会开枪', () => {
     const w = pair(map), q = w.host.players[1]; w.run(0.5); w.run(1 / HZ, NO, { shoot: true }); w.run(0.3);

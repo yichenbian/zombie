@@ -615,13 +615,6 @@
     st.done(); scene.add(b.meshes(mat));
     const tick = moving(scene, mat);
 
-    // 足球
-    const ballTex = canvas(256, 128, (g, w, h) => {
-      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b3040';
-      for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) { g.beginPath(); g.arc((i + (r % 2) / 2) * w / 5 + 12, 16 + r * 32, 9, 0, 7); g.fill(); }
-    });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshLambertMaterial({ map: ballTex }));
-    ball.castShadow = true; scene.add(ball);
-    return { root: scene, ball, tick, sky: '#bfe3fb', fog: ['#cfe8f7', 38, 85], hemi: ['#dfeaff', '#c9a58c', 1.75], sun: ['#ffe9c4', 2.7] };
+    return { root: scene, tick, sky: '#bfe3fb', fog: ['#cfe8f7', 38, 85], hemi: ['#dfeaff', '#c9a58c', 1.75], sun: ['#ffe9c4', 2.7] };
   };
 })();

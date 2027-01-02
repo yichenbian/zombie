@@ -8,7 +8,7 @@ module.exports = map => describe(map, () => {
   const where = c => `${c.kind}${c.team ? '（帮手）' : ''} 在 ${[c.x, c.y, c.z].map(v => v.toFixed(2))}`;
 
   function check(G, why) {
-    assert.ok(Number.isFinite(G.ball.x + G.ball.z + G.ball.vx + G.ball.vz) && inside(FIELD, G.ball.x, G.ball.z, 0.5), why + '球不见了');
+    assert.ok(G.balls.every(b => Number.isFinite(b.x + b.y + b.z + b.vx + b.vy + b.vz) && b.y >= 0 && b.y < 12 && inside(FIELD, b.x, b.z, 0.5)), why + '球不见了');
     for (const c of G.chars) {
       if (c.kind === 'gone') continue;
       assert.ok(Number.isFinite(c.x + c.y + c.z + c.vx + c.vz + c.face), why + '坏数字 ' + where(c));

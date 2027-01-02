@@ -34,11 +34,12 @@ GitHub Pages 直接用 `main` 分支的根目录，推到 `main` 就马上上线
 
 普通 `<script>`，没有模块系统，靠全局变量连接，所以 `index.html` 里的先后顺序很重要：
 
-`three.min.js`、`peerjs.min.js` → `map-*.js`（`MapData`）→ `sim.js`（`Sim`）→ `sync.js`、`link.js`→ `models.js`（`Models`）→ `world.js`（`Worlds`，学校）→ `sea.js`（`Worlds.sea`）→ `main.js`
+`three.min.js`、`peerjs.min.js` → `map-*.js`（`MapData`）→ `sim.js`（`Sim`）→ `sync.js`、`link.js`→ `models.js`（`Models`）→ `world.js`（`Worlds`，学校）→ `sea.js`（`Worlds.sea`）→ `toys.js`（`Toys`）→ `main.js`
 
 - **规则和画面分开。** `js/sim.js` 是全部规则：走、飞、碰撞、僵尸、枪、帮手、人数。它不碰 DOM 和 Three.js，也能在 Node 里 `require`，单元测试就靠这一点。调难度改 `Sim.CFG` / `Sim.GUNS`。
 - **规则怎么告诉画面。** `Sim.createGame(rand, 人数)` 返回一局 `G`，主程序每帧调用 `G.step(dt, input)`，再读 `G.chars` 摆角色、读 `G.events` 播放特效和声音。新加一种效果：规则里 `emit`，`main.js` 里处理。随机数从外面传进来，测试才能重现。
 - **地图是一份数据、两处使用。** `js/map-*.js` 里的障碍物、停靠点等，`sim.js` 用来算碰撞和停靠，`world.js` / `sea.js` 按同一份数据摆模型。只改一边，看到的和碰到的就对不上。`Sim.use(id)` 切换的是全局当前地图，要在 `createGame` 之前调用。
+- **玩具（球、球门、投篮、蹦床、球瓶、气球）。** 位置在 `map-*.js` 的 `TOYS`，规则在 `sim.js` 的“玩具”那一段，样子在 `toys.js`。蹦床写在 `updatePlayer` 里，加入的那台才能马上弹；其他的由开房间的那台算。球瓶和气球传过去时一个占一位，各最多 15 个。
 - **加地图**：新的 `map-*.js`，加进 `sim.js` 的 `MAPS`、`Worlds[id]`、`index.html`（脚本和按钮）、两种语言的文字，再照 `tests/unit/soak-sea.test.js` 加一个文件。
 - **`js/main.js`** 管其余的：中英文字（`TEXT`）、操作、界面、小地图、声音（全部现场合成，没有音频文件）、流程和每帧绘制。`window.zombieTag` 是留给测试看的入口。
 - **两个人玩。** `js/link.js` 管连接，两条路同时试：先用 WebRTC 直连（PeerJS 的公共服务器只介绍双方认识），几秒钟还不通就走我们自己的中转；`js/sync.js` 管传什么，不碰画面，能在 Node 里测。开房间的那台算全部规则，每秒发 20 次全场情况；加入的那台只算自己的走和飞（`G.move`），其他人晚 0.1 秒照着摆。规则里新加的事件要写进 `sync.js` 的 `EVENT`，新加的角色状态也要一起传，否则加入的那台看不到。两边的版本号必须一样才能一起玩。

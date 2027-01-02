@@ -89,6 +89,17 @@ for (const map of MAP_IDS) describe(map, () => {
     }
   });
 
+  test('玩具：都摆在空地上，不挡出发的地方', () => {
+    const { BALLS, GOALS, AIM, PADS, PINS, AIR } = M.TOYS, start = { x: 0, z: 4 }, far = (o, d, why) => assert.ok(Math.hypot(o.x - start.x, o.z - start.z) > d, why + ' 离出发的地方太近');
+    for (const b of BALLS) { assert.ok(inside(FIELD, b.x, b.z, -2) && nearest(OBST, b.x, b.z) > b.r + 0.5, `${b.kind} 球 (${b.x}, ${b.z}) 旁边太挤`); far(b, 3, '球'); }
+    for (const p of PADS) { assert.ok(inside(FIELD, p.x, p.z, -2) && nearest(OBST, p.x, p.z) > p.r + 0.5, `蹦床 (${p.x}, ${p.z}) 旁边太挤`); far(p, 4, '蹦床'); }
+    for (const [x, z] of [[0, 0], [-1.2, 2.1], [1.2, 2.1]]) assert.ok(nearest(OBST, PINS.x + x, PINS.z + z) > 0.8, '球瓶旁边太挤');
+    for (const g of GOALS) assert.ok(g.w > 2 && Math.abs(g.nx) + Math.abs(g.nz) === 1 && nearest(OBST, g.x + g.nx * 1.5, g.z + g.nz * 1.5) > 0.6, `球门 (${g.x}, ${g.z}) 前面有东西`);
+    for (const b of BALLS.filter(b => b.kind === 'hoop')) assert.ok(Math.hypot(b.x - AIM.x, b.z - AIM.z) < CFG.hoop, '球一开始就应该投得到');
+    assert.ok(AIR.length <= 15, '气球最多 15 个，不然传不过去');   // sync.js 里一个占一位
+    for (const [x, y, z] of AIR) assert.ok(inside(SKY, x, z) && y >= 4 && y < CFG.flyHeight - 2 && !PERCH.some(q => covers(q, x, z) && Math.abs(topAt(q, x) - y) < 2), `气球 (${x}, ${y}, ${z}) 不好碰`);
+  });
+
   test('演示飞行的路线：每一站都能站', () => {
     assert.ok(STOPS.length >= 4);
     for (const [x, z, h] of STOPS) {

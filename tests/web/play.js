@@ -90,6 +90,25 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
       await hands.fly(false); const y = (await info()).y, x = (await info()).x; await when(([x, y]) => T.info.x > x + 1 && T.info.y < y, '松开飞，还在走', [x, y]);
     });
 
+    const D = Sim.MAPS[map].TOYS; await run(() => { T.g.time = 180; });   // 检查很多，别玩到一半时间到了
+    await step('踩蹦床会弹起来', async () => {
+      const q = D.PADS[0]; await alone(q.x - q.r - 0.8, q.z); await hands.walk(1, 0); await when(() => T.info.y > 3, '弹起来'); await hands.walk(0, 0);
+      await when(() => T.info.y > 6, '弹得够高'); await alone();
+    });
+    await step('把球踢进球门', async () => {
+      const g = D.GOALS[0]; await alone(g.x + g.nx * 4.2, g.z + g.nz * 4.2);
+      await run(g => Object.assign(T.g.balls[0], { x: g.x + g.nx * 3.3, z: g.z + g.nz * 3.3, y: 0, vx: 0, vy: 0, vz: 0, rest: 0, throwT: 0, wait: 0 }), g);
+      await run(() => { T.said = []; }); await hands.walk(-g.nx, -g.nz); await when(t => T.said.includes(t), '庆祝进球', { zh: { school: '进球啦！', sea: '进啦！' }, en: { school: 'Goal!', sea: 'It’s in!' } }[lang][map]); await hands.walk(0, 0);
+    });
+    await step('大球撞倒球瓶', async () => {
+      const q = D.PINS; await alone(q.x, q.z - 4.5);
+      await run(q => Object.assign(T.g.balls[3], { x: q.x, z: q.z - 2.7, y: 0, vx: 0, vy: 0, vz: 0, wait: 0 }), q);
+      await hands.walk(0, 1); await when(() => T.g.pins.filter(p => p.down).length >= 6, '球瓶倒下'); await hands.walk(0, 0);
+    });
+    await step('飞过去碰破气球', async () => {
+      const [x, y, z] = D.AIR[0]; await alone(x, z); await run(([x, y, z]) => T.move(x, y - 2.5, z), [x, y, z]); await hands.fly(true); await when(() => T.g.air[0] > 0, '气球破了'); await hands.fly(false);
+    });
+
     await step('暂停和继续', async () => {
       await alone(); await hands.press('#bPause'); need((await info()).state === 'pause', '没有停');
       await layout(['#paused .card'], ['#paused .card']);
@@ -109,7 +128,8 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
     await step('走到哪都看得见自己', async () => {
       const F = Sim.FIELD, X = (size.grid ? [0, 0.25, 0.5, 0.75, 1] : [0, 1]).map(k => F.x0 + (F.x1 - F.x0) * k), Z = (size.grid ? [0, 0.5, 1] : [0, 1]).map(k => F.z0 + (F.z1 - F.z0) * k), bad = [];
       await speed(3);
-      for (const z of Z) for (const x of X) {
+      for (const z of Z) for (const x0 of X) {
+        const x = D.PADS.some(q => Math.hypot(q.x - x0, q.z - z) < q.r + 0.5) ? x0 + 3 : x0;   // 正好是蹦床就往旁边挪，不然一直弹，镜头停不下来
         await alone(x, z); await run(() => T.still());   // 等镜头跟过来
         const p = await run(() => T.player()), at = `(${x | 0}, ${z | 0})`, out = q => q[0] < 8 || q[0] > p.w - 8 || q[1] < 8 || q[1] > p.h - 4;
         if (out(p.feet) || out(p.head)) bad.push(at + ' 跑出屏幕'); else if (p.hidden) bad.push(at + ' 被东西挡住'); else if (p.under.length) bad.push(at + ' 被 ' + p.under + ' 盖住');
@@ -118,7 +138,7 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
     });
     if (size.width > 800 && size.height > 700) await step('人最多的时候不会太卡', async () => {
       const F = Sim.FIELD;
-      await speed(3);
+      await run(() => { T.g.time = 180; }); await speed(3);
       for (const [x, z, y] of [[F.x0, F.z0, 0], [F.x1, F.z0, 0], [0, F.z0 + 4, 0], [0, (F.z0 + F.z1) / 2, 0], [0, F.z1, 0], [0, F.z1, Sim.CFG.flyHeight], [F.x0, F.z1, Sim.CFG.flyHeight]]) {
         await run(([x, y, z]) => { T.move(x, y, z); T.crowd(); }, [x, y, z]); await hands.fly(y > 0); await run(() => T.still());
         const c = await run(() => T.cost()); cost.calls = Math.max(cost.calls, c.calls); cost.tris = Math.max(cost.tris, c.tris);
@@ -127,7 +147,7 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
       need(cost.calls <= MAX_CALLS && cost.tris <= MAX_TRIS, `${cost.calls} 次绘制（最多 ${MAX_CALLS}），${cost.tris} 个三角形（最多 ${MAX_TRIS}）`);
     });
     await step('数字很大时，界面也不叠在一起', async () => {
-      await run(() => { T.g.kills = 128; T.g.saved = 38; T.crowd(); }); await when(() => !document.querySelector('#tm').hidden && +document.querySelector('#kn').textContent >= 128, '数字更新');
+      await run(() => { T.g.time = 180; T.g.kills = 128; T.g.saved = 38; T.crowd(); }); await when(() => !document.querySelector('#tm').hidden && +document.querySelector('#kn').textContent >= 128, '数字更新');
       need(+(await page.textContent('#tmn')) === (await info()).team, '帮手的数字不对'); await layout(HUD, HUD.filter(n => n !== '#how'));
     });
 

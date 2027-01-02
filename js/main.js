@@ -8,14 +8,14 @@
       err_none: '没有这个房间，看看号码对不对', err_full: '这个房间已经有两个人了', err_far: '连不上小伙伴。再试一次，或者换一个网络', err_net: '连不上网，看看 Wi-Fi 再试试', err_old: '两边的游戏版本不一样，请都刷新一下网页', err_no: '这个浏览器不能两个人玩，请换 Safari 或 Chrome',
       off_lost: '小伙伴掉线了', offp_lost: '正在等小伙伴回来…', off_off: '连接断了', offp_off: '正在重新连…', off_bye: '小伙伴不玩了', offp_bye: '下次再一起玩！', alone: '我自己接着玩', winDuo: (s, k, t) => `你们一起救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你们！` : ''),
       r1: '按住“飞”就往上飞，帮手也跟着飞。松手慢慢落下', pals: '帮手', pal: '有帮手啦！', r2: '碰到小朋友或僵尸，就变成你的帮手！僵尸抓不到你', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '按“打”开枪，帮手也一起打！还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
-      go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
+      goal: '进球啦！', goal_sea: '进啦！', strike: '全部撞倒啦！', go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
     en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
       help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
       start: '1 Player', duo: '2 Players', duoTip: 'Open the same web page on two devices and play together', openRoom: 'Make a room', joinRoom: 'I have a number', back: 'Back', home: 'Main menu', roomNo: 'Room number', roomTip: 'Your friend opens the same page, taps “2 Players”, then “I have a number”', share: 'Send the link', copied: 'Link copied. Send it to your friend!', typeNo: 'Type the room number', opening: 'Making a room…', finding: 'Looking for your friend…', found: 'Your friend is here!', friend: 'Friend', coming: 'Not here yet', boy: 'Boy', girl: 'Girl', swap: 'Swap', go2: 'Play', ready: 'Waiting for your friend…',
       err_none: 'No such room. Check the number', err_full: 'That room already has two players', err_far: 'Can’t reach your friend. Try again, or use a different network', err_net: 'No internet. Check the Wi-Fi and try again', err_old: 'The two games are different versions. Please reload both pages', err_no: 'This browser can’t do 2 players. Please try Safari or Chrome',
       off_lost: 'Your friend got cut off', offp_lost: 'Waiting for them to come back…', off_off: 'Connection lost', offp_off: 'Connecting again…', off_bye: 'Your friend left', offp_bye: 'Play together again soon!', alone: 'Keep playing alone', winDuo: (s, k, t) => `Together you saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : ''),
       r1: 'Hold Fly to go up. Your helpers fly too! Let go to float down', pals: 'Helpers:', pal: 'You got a helper!', r2: 'Touch a kid or a zombie and they become your helper! Zombies can’t get you', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zap the zombies and your helpers zap too! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
-      go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
+      goal: 'Goal!', goal_sea: 'It’s in!', strike: 'Strike! All down!', go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
   };
   let lang = 'zh', muted = false, map = 'school';
   try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; if (localStorage.getItem('zt-map') === 'sea') map = 'sea'; } catch (e) {}
@@ -59,7 +59,7 @@
   function loadWorld() {
     Sim.use(map);
     if (world) world.root.visible = world.root.matrixWorldAutoUpdate = false;
-    if (!built[map]) { built[map] = Worlds[map](); scene.add(built[map].root); }
+    if (!built[map]) { const w = built[map] = Worlds[map](); w.toys = Toys.make(map); w.root.add(w.toys.root); scene.add(w.root); }
     world = built[map]; world.root.visible = world.root.matrixWorldAutoUpdate = true;
     scene.background = new THREE.Color(world.sky); scene.fog = new THREE.Fog(...world.fog);
     sun.hemi.color.set(world.hemi[0]); sun.hemi.groundColor.set(world.hemi[1]); sun.hemi.intensity = world.hemi[2];
@@ -196,7 +196,7 @@
   }
 
   // ---------- 声音（全部现场合成，没有音频文件） ----------
-  let ac, wind, windF, noiseBuf, palShot = 0;
+  let ac, wind, windF, noiseBuf, palShot = 0, pinHit = 0;
   function audioOn() {
     try {
       if (!ac) {
@@ -243,6 +243,11 @@
     cure: () => [523, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.13, i * 0.08)),
     tag: () => { tone(620, 200, 0.4, 'triangle', 0.1); tone(140, 80, 0.7, 'sawtooth', 0.045, 0.3); },
     kick: () => tone(240, 110, 0.09, 'sine', 0.2),
+    bounce: () => { tone(170, 760, 0.32, 'sine', 0.2); tone(340, 1100, 0.26, 'triangle', 0.06, 0.03); },
+    burst: () => { noise(2600, 500, 0.09, 0.3); tone(700, 1250, 0.1, 'triangle', 0.1, 0.04); },
+    knock: () => { if (!ac || ac.currentTime - pinHit < 0.05) return; pinHit = ac.currentTime; tone(620 + Math.random() * 260, 300, 0.07, 'triangle', 0.16); },
+    goal: e => { if (e.c) [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.15, i * 0.09)); },
+    strike: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.15, 0.2 + i * 0.08)),
     beep: () => tone(520, 520, 0.14, 'triangle', 0.15), go: () => tone(780, 1040, 0.35, 'triangle', 0.17),
     horde: () => [0, 0.22, 0.44].forEach(w => tone(150, 110, 0.2, 'sawtooth', 0.07, w)),
     win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.15, i * 0.13))
@@ -379,6 +384,7 @@
     const { width: w, height: h } = mini, k = mx(1) - mx(0), dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
     mr = Math.max(w * 0.031, 4.4 * w / mini.clientWidth);
     back = sheet(w, h, g => {
+      const toys = Sim.MAPS[map].TOYS; g.fillStyle = '#ffe45a99'; for (const p of toys.PADS) { g.beginPath(); g.arc(mx(p.x), mz(p.z), p.r * k, 0, 7); g.fill(); }   // 蹦床
       g.fillStyle = '#ffffff24';
       for (const o of Sim.MAPS[map].OBST) { g.beginPath(); if (o.w) g.rect(mx(o.x - o.w / 2), mz(o.z - o.d / 2), o.w * k, o.d * k); else g.arc(mx(o.x), mz(o.z), Math.max(1, o.r * k), 0, 7); g.fill(); }
     });
@@ -394,7 +400,9 @@
     if (!back) miniArt();
     const p = game.player, put = (c, f, r) => mg.drawImage(f, mx(c.x) - r, mz(c.z) - r, r * 2, r * 2), R = face.kid.width / 2;
     mg.clearRect(0, 0, mini.width, mini.height); mg.drawImage(back, 0, 0);
-    mg.fillStyle = '#5cc8ff'; mg.beginPath();
+    mg.fillStyle = '#ffffff'; mg.beginPath();   // 白点是球
+    for (const b of game.balls) { const x = mx(b.x), y = mz(b.z), r = mr * (b.kind === 'big' ? 0.5 : 0.32); mg.moveTo(x + r, y); mg.arc(x, y, r, 0, 7); }
+    mg.fill(); mg.fillStyle = '#5cc8ff'; mg.beginPath();
     for (const c of game.team) { const x = mx(c.x), y = mz(c.z); mg.moveTo(x + mr * 0.45, y); mg.arc(x, y, mr * 0.45, 0, 7); }
     mg.fill();
     for (const c of game.chars) if ((c.kind === 'kid' && !c.team) || c.kind === 'turning') put(c, face.kid, R * 0.92);
@@ -630,8 +638,8 @@
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('view').addEventListener(n, e => { if (e.pointerId === touch.shoot) touch.shoot = null; });
 
   function handle(ev) {
-    const quiet = state === 'menu', c = ev.c, me = game.player;
-    const far = c && !inView(c.x, c.y + 1, c.z) && Math.hypot(c.x - me.x, c.z - me.z) > 14;   // 远处的僵尸抓人，不吵你
+    const quiet = state === 'menu', c = ev.c, me = game.player, at = ev.x === undefined ? c : ev;
+    const far = at && !inView(at.x, at.y + 1, at.z) && Math.hypot(at.x - me.x, at.z - me.z) > 14;   // 远处的僵尸抓人，不吵你
     if (!quiet && !far && SFX[ev.type]) SFX[ev.type](ev);
     if (ev.type === 'tag') puff(c.x, 1, c.z, ['#9dff4a', '#5fd62e', '#d8ff8a'], 18, { speed: 2.4, up: 2, size: 0.11 });
     if (ev.type === 'turned') puff(c.x, 1, c.z, ['#7bdc3a', '#4d9c2c'], 14, { speed: 3, up: 1.5, size: 0.14 });
@@ -640,6 +648,10 @@
     if (ev.type === 'perch') puff(c.x, c.y + 0.1, c.z, ['#ffe45a', '#ffffff'], 10, { speed: 2.4, up: 1, g: 2, size: 0.1, life: 0.5 });
     if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
     if (ev.type === 'join') puff(c.x, 1.3, c.z, ['#6fd0ff', '#ffe45a', '#ffffff'], 16, { speed: 2.2, up: 2.6, size: 0.11, life: 0.7 });
+    if (ev.type === 'bounce') puff(c.x, 0.3, c.z, ['#ffe45a', '#ffffff', '#6fd0ff'], 14, { speed: 3, up: 1.6, size: 0.11, life: 0.5 });
+    if (ev.type === 'burst') puff(ev.x, ev.y, ev.z, map === 'sea' ? ['#ffffff', '#bdf3ff', '#ffe45a'] : ['#ff4f6d', '#ffe23d', '#3fa9ff', '#5fce5a', '#b06bff'], 20, { speed: 3.6, up: 1.6, g: 5, size: 0.12, life: 0.8 });
+    if (ev.type === 'goal' && ev.c) puff(ev.x, ev.y + 0.6, ev.z, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e', '#ffffff'], 40, { speed: 3.6, up: 5, g: 6, size: 0.14, life: 1.3, spread: 1 });
+    if (ev.type === 'strike') puff(ev.x, 1.4, ev.z, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e', '#ffffff'], 40, { speed: 3.6, up: 5, g: 6, size: 0.14, life: 1.3, spread: 2 });
     if (ev.type === 'bolt' && ev.pts.some(q => inView(...q))) {   // 你自己的闪电粗一点、排在最前面；帮手的细一点
       if (c === me) arcs.unshift({ pts: ev.pts, life: 0.32, next: 0.08, amp: 0.34, w: 0.11 });
       else arcs.push({ pts: ev.pts, life: 0.28, next: 0.1, amp: 0.45, w: 0.07 });
@@ -655,6 +667,7 @@
     if (ev.type === 'spawn') puff(c.x, 0.4, c.z, ['#7bdc3a', '#4d9c2c'], 10, { speed: 1.6, up: 2, size: 0.13 });
     if (quiet) return;
     const mine = c === me || (c && c.team && c.boss === game.me);
+    if (!far && ((ev.type === 'goal' && c) || ev.type === 'strike')) banner(T(ev.type), 1400);
     if (ev.type === 'horde') banner(T('horde'), 2200, 'warn');
     if ((ev.type === 'join' || ev.type === 'cure') && mine && !palTip) { palTip = true; banner(T('pal'), 1700); }
     if (ev.type === 'perch' && c === me && perchTips < 2) { perchTips++; banner(T('perch'), 1300); }
@@ -684,7 +697,8 @@
       // 离镜头远的、挤在你身后的帮手用省一点的模型；留一点余量，免得来回换
       if (!isP) { const k = c.rough ? 1 : 0; c.rough = cam.position.distanceTo(r.root.position.set(c.x, c.y, c.z)) > 31 - k || (crowd && c.team && c.z < pz - 1.5 + k * 0.5); r.far(c.rough); }
       if (fx !== 'ice') c.phase += dt * (undead ? 2.2 + sp * 2.1 : 2 + sp * 2.7) * (sp > 0.15 || undead ? 1 : 0);
-      r.root.position.set(c.x, c.y, c.z); r.root.rotation.y = c.face;
+      const hop = isP || undead && (fx || c.kind === 'gone') || c.team ? 0 : world.toys.hop(c, clockT);   // 走过蹦床会蹦
+      r.root.position.set(c.x, c.y + hop, c.z); r.root.rotation.y = c.face;
       if (fx !== 'ice') M.pose(r, undead ? 'zombie' : 'kid', clockT + (c.look + 2) * 1.7, dt, { phase: c.phase, speed: sp, air: undead ? 0 : c.air, reach: c.reach || fx === 'fire' || fx === 'bolt', scared: c.alarm > 0.3, wave: (isP && state === 'count') || ((isP || c.team) && state === 'end'), aim: c.aim > 0, aimY: c.aimY });
       let s = 1;
       if (fx === 'ice') {   // 快化开的时候会抖
@@ -730,7 +744,7 @@
       } else {
         if (c.team && !c.ground && Math.random() < dt * trail) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
         if (c.kind === 'kid' && c.alarm > 0.25) {
-          aimAt.position.set(c.x, 2.75 + Math.sin(clockT * 9 + c.look) * 0.08, c.z); aimAt.quaternion.copy(cam.quaternion); aimAt.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); aimAt.updateMatrix(); bangM.setMatrixAt(bangs++, aimAt.matrix);
+          aimAt.position.set(c.x, 2.75 + hop + Math.sin(clockT * 9 + c.look) * 0.08, c.z); aimAt.quaternion.copy(cam.quaternion); aimAt.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); aimAt.updateMatrix(); bangM.setMatrixAt(bangs++, aimAt.matrix);
         }
       }
     }
@@ -747,9 +761,7 @@
     helmM.count = helms; helmM.instanceMatrix.needsUpdate = true;
     iceM.count = ices; flameM.count = flames; iceM.instanceMatrix.needsUpdate = flameM.instanceMatrix.needsUpdate = true;
     drawArcs(dt);
-    const b = game.ball, sp = Math.hypot(b.vx, b.vz);
-    world.ball.position.set(b.x, 0.32, b.z);
-    if (sp > 0.02) world.ball.rotateOnWorldAxis(want.set(b.vz / sp, 0, -b.vx / sp), sp * dt / 0.32);
+    world.toys.draw(game, clockT, dt, inView);
   }
   function drawCam(dt) {
     const p = game.player, a = cam.aspect, far = a > 1.25 ? 1 : Math.min(1.75, 1.25 / a), menu = state === 'menu';
