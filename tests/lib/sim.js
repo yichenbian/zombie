@@ -55,15 +55,17 @@ const covers = (q, x, z, e = 0.2) => Math.abs(x - q.x) <= q.w / 2 + e && Math.ab
 
 // 场地上最空旷的地方：打枪、走路的测试在这里做，地图怎么改都不会撞到东西
 const open = {};
-function openSpot(map) {
-  if (open[map]) return open[map];
+function openSpot(map, more = [], key = map) {
+  if (open[key]) return open[key];
   const F = Sim.FIELD; let best = { r: 0 };
   for (let x = F.x0 + 1; x < F.x1; x += 0.5) for (let z = F.z0 + 1; z < F.z1; z += 0.5) {
-    const r = Math.min(nearest(Sim.MAPS[map].OBST, x, z), x - F.x0, F.x1 - x, z - F.z0, F.z1 - z);
+    const r = Math.min(nearest([...Sim.MAPS[map].OBST, ...more], x, z), x - F.x0, F.x1 - x, z - F.z0, F.z1 - z);
     if (r > best.r) best = { x, z, r };
   }
-  return open[map] = best;
+  return open[key] = best;
 }
+// 头顶上也空的地方：飞上去再松手，一定落在地上，不会停在云上、房顶上
+const clearSpot = map => openSpot(map, [...Sim.MAPS[map].PERCH, ...Sim.MAPS[map].TOYS.PADS].map(q => ({ x: q.x, z: q.z, w: q.w, d: q.d, r: q.r })), map + ' 头顶');
 // 玩家站在最空旷的地方，别的都没有
 function arena(map, seed) { const G = empty(map, seed), s = openSpot(map); Object.assign(G.player, { x: s.x, z: s.z }); return G; }
 // 玩家身边已经有 n 个帮手
@@ -83,13 +85,13 @@ function randomInput(seed) {
 }
 // 自动驾驶：飞到 (x,z)，停在 top 这么高的地方。场地外面太低会被送回来，所以要飞高一点
 function pilot(x, z, top) {
-  const high = Math.max(top + 1.3, inside(Sim.FIELD, x, z) ? 0 : 5.6); let there = false;
+  const low = Math.max(top + 1.3, inside(Sim.FIELD, x, z) ? 0 : 5.6); let there = false;
   return G => {
-    const p = G.player, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+    const p = G.player, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), high = d > 3 ? Math.max(low, 5) : low;   // 还远的时候飞高一点，不会撞到路上的东西
     there = d < (there ? 1 : 0.4);
     const m = d < 0.3 || (p.y < high - 0.7 && d > 1) ? 0 : Math.min(1, d / 1.5) / d;   // 先升高，再飞过去，到了松手
     return { ...NO, x: dx * m, z: dz * m, fly: !there && p.y < high };
   };
 }
 
-module.exports = { ROOT, Sim, MAP_IDS, HZ, NO, rng, dist, game, empty, arena, hide, put, run, until, gap, nearest, inside, topAt, covers, openSpot, withTeam, randomInput, pilot };
+module.exports = { ROOT, Sim, MAP_IDS, HZ, NO, rng, dist, game, empty, arena, hide, put, run, until, gap, nearest, inside, topAt, covers, openSpot, clearSpot, withTeam, randomInput, pilot };

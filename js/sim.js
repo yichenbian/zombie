@@ -58,7 +58,7 @@
   const SKY = { x0: -50, x1: 50, z0: -23.4, z1: 38.2 };    // 飞起来以后能到的范围
 
   // 每张地图的数据在 map-*.js 里
-  const MAPS = typeof module !== 'undefined' ? { school: require('./map-school.js'), sea: require('./map-sea.js') } : root.MapData;
+  const MAPS = typeof module !== 'undefined' ? { school: require('./map-school.js'), sea: require('./map-sea.js'), lab: require('./map-lab.js') } : root.MapData;
 
   // 现在用哪张地图
   let MAP, PERCH, BLOCK;

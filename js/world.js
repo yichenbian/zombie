@@ -562,18 +562,23 @@
   }
 
   // 云：飞得特别高才够得着，也能站。挡在镜头和小朋友中间的云会变透明
-  function clouds(scene) {
-    const cb = new ZoneBatch(30);
-    for (const [x, y, z] of Sim.MAPS.school.CLOUDS) for (const [dx, dy, dz, r] of [[0, 0, 0, 1.15], [1.35, -0.1, 0.1, 0.95], [-1.35, -0.08, 0, 1], [2.3, -0.3, 0, 0.62], [-2.3, -0.3, 0.1, 0.66], [0.6, -0.15, 0.7, 0.85], [-0.7, -0.15, -0.6, 0.85]])
-      cb.add(BALL, ['#cfe4fa', '#ffffff'], [x + dx, y - 0.62 + dy, z + dz], [0, 0, 0], [r, r * 0.62, r]);
-    const near = { value: 15 }, mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#5f7f9f', emissiveIntensity: 0.35, transparent: true });
+  // 挡在镜头和小朋友中间会变透明的材质：高处飘着的东西都用它
+  function veil(glow = '#5f7f9f', k = 0.35) {
+    const near = { value: 15 }, mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: glow, emissiveIntensity: k, transparent: true });
     mat.onBeforeCompile = s => { s.uniforms.near = near; s.fragmentShader = 'uniform float near;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = mix(0.1, 1.0, smoothstep(near, near * 1.25, vViewPosition.z));\n#include <opaque_fragment>'); };
+    mat.userData.look = (r, s, cam) => { near.value = 17 * (cam.aspect > 1.25 ? 1 : Math.min(1.75, 1.25 / cam.aspect)); };   // 竖屏镜头远一些。画之前要调用：mesh.onBeforeRender = mat.userData.look
+    return mat;
+  }
+  function clouds(scene, list = Sim.MAPS.school.CLOUDS, col = ['#cfe4fa', '#ffffff'], mat = veil()) {
+    const cb = new ZoneBatch(30);
+    for (const [x, y, z] of list) for (const [dx, dy, dz, r] of [[0, 0, 0, 1.15], [1.35, -0.1, 0.1, 0.95], [-1.35, -0.08, 0, 1], [2.3, -0.3, 0, 0.62], [-2.3, -0.3, 0.1, 0.66], [0.6, -0.15, 0.7, 0.85], [-0.7, -0.15, -0.6, 0.85]])
+      cb.add(BALL, col, [x + dx, y - 0.62 + dy, z + dz], [0, 0, 0], [r, r * 0.62, r]);
     const g = cb.meshes(mat, false, false);
-    for (const m of g.children) m.onBeforeRender = (r, s, cam) => { near.value = 17 * (cam.aspect > 1.25 ? 1 : Math.min(1.75, 1.25 / cam.aspect)); };   // 竖屏镜头远一些
+    for (const m of g.children) m.onBeforeRender = mat.userData.look;
     scene.add(g);
   }
 
-  window.Worlds = { tools: { canvas, decal, LEAF, BLOB } };
+  window.Worlds = { tools: { canvas, decal, LEAF, BLOB, rbox, box, bar, veil, clouds, CUBE, ROD, POLE, TUBE, DRUM, TIP, HOOP, GABLE, PETAL, BALL, BALL1, FONT } };
   Worlds.school = function () {
     const scene = new THREE.Group(), b = new ZoneBatch(), { OBST, TREES } = Sim.MAPS.school, mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     ground(scene); const st = stickers(scene); school(b); library(b, st); gym(b, st);

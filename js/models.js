@@ -426,10 +426,11 @@
     return out;
   }
 
+  const SUN = new THREE.Vector3(18, 34, 16);   // 太阳在哪边，合并景物时也要用
   function lights(scene, shadow) {
     const hemi = new THREE.HemisphereLight('#dfeaff', '#c9a58c', 1.75); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffe9c4', 2.7);
-    sun.position.set(18, 34, 16);
+    sun.position.copy(SUN);
     if (shadow) {
       sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       Object.assign(sun.shadow.camera, { left: -23, right: 23, top: 19, bottom: -19, near: 1, far: 90 });
@@ -440,5 +441,5 @@
     return sun;
   }
 
-  window.Models = { Batch, ZoneBatch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, gem: gem.value, SHADES: SHADE.length, LOOKS, HERO, GIRL, MAT };
+  window.Models = { Batch, ZoneBatch, G, rbox, rimMat, bubbleMat, rig, tint, pose, portraits, lights, SUN, gem: gem.value, SHADES: SHADE.length, LOOKS, HERO, GIRL, MAT };
 })();

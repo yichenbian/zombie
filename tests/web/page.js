@@ -63,6 +63,8 @@
     async cost() { await nextFrame(); const r = zombieTag.info.render; return { calls: r.calls, tris: r.triangles }; }
   };
 
+  // 进球时中间写什么
+  T.goal = m => document.documentElement.lang === 'en' ? (m === 'sea' ? 'It’s in!' : 'Goal!') : m === 'sea' ? '进啦！' : '进球啦！';
   // 中间大字出现过什么，都记下来：字很快就消失，电脑忙的时候等着看会错过
   T.said = [];
   addEventListener('load', () => { const b = document.querySelector('#banner'); new MutationObserver(() => { if (b.classList.contains('on')) T.said.push(b.textContent); }).observe(b, { attributes: true, childList: true }); });

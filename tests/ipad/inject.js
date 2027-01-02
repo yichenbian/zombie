@@ -19,7 +19,7 @@
   // 按钮在整个屏幕的哪里（0 到 1），要算上 Safari 上面那一条
   function report() {
     const H = innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), at = {};
-    for (const [k, s] of Object.entries({ sea: '#maps [data-map=sea]', start: '#bStart', fly: '#fly', shoot: '#shoot', ice: '#guns button:nth-child(2)', pad: '#pad', pause: '#bPause', other: '#paused .other', duo: '#bDuo', open: '#bOpen', go: '#bGo', resume: '#bResume' })) { const p = mid(s); if (p) at[k] = [p[0] / innerWidth, (p[1] + H - innerHeight) / H]; }
+    for (const [k, s] of Object.entries({ sea: '#maps [data-map=sea]', start: '#bStart', fly: '#fly', shoot: '#shoot', ice: '#guns button:nth-child(2)', pad: '#pad', pause: '#bPause', lab: '#paused .other[data-map=lab]', duo: '#bDuo', open: '#bOpen', go: '#bGo', resume: '#bResume' })) { const p = mid(s); if (p) at[k] = [p[0] / innerWidth, (p[1] + H - innerHeight) / H]; }
     return fetch('/state?id=' + id, { method: 'POST', body: JSON.stringify({ ...T.info, gun: T.g.gun, top: T.top, shotsFired: T.fired, finished: !!T.done, last: last.join('；'), code: zombieTag.duo ? zombieTag.duo.code : '', up: !!(zombieTag.duo && zombieTag.duo.up), players: T.g.players.length, friendTop: T.friendTop, wide: innerWidth > innerHeight, at }) }).catch(() => {});
   }
 
@@ -27,19 +27,19 @@
     const z = zombieTag, gl = $('#view').getContext('webgl2') || $('#view').getContext('webgl'), lay = (what, names) => { const r = T.layout(names); return ok(!r.bad.length, what + '：没有跑出屏幕、没有重叠', r.bad.join('；')); };
     const HUD = ['.hearts', '.name', '#clock', '#count', '#tools', '#mini', '#how', '#pad', '#guns', '#shoot', '#fly'];
     log('屏幕', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio }, gl.getParameter(gl.VERSION));
-    lay('菜单', ['#start h1', '#start .rules', '#maps', '#bStart']);
+    lay('菜单', ['#start h1', '#start .rules', '#maps', '#bStart']); lay('选地图的按钮', Object.keys(Sim.MAPS).map(m => `#maps [data-map=${m}]`));
     const go = async m => { const t = performance.now(); press(`#maps [data-map=${m}]`); await ok(await until(() => z.map === m && $('#moving').hidden, 40000), '换到 ' + m, Math.round(performance.now() - t) + ' 毫秒'); };
     for (const m of [...Object.keys(Sim.MAPS).filter(m => m !== z.map), z.map]) await go(m);   // 每张地图都去一次，最后回来
     for (const m of Object.keys(Sim.MAPS)) {
       const s = SPOTS[m];
-      if (z.state === 'menu') { if (z.map !== m) await go(m); press('#bStart'); } else { press('#bPause'); await ok(z.state === 'pause', '暂停'); press('#paused .other'); }
+      if (z.state === 'menu') { if (z.map !== m) await go(m); press('#bStart'); } else { press('#bPause'); await ok(z.state === 'pause', '暂停'); press(`#paused .other[data-map=${m}]`); }
       await ok(await until(() => z.map === m && z.state === 'play', 40000), m + ' 开始玩');
       lay(m, HUD);
       T.alone(s.x, s.z); point('#fly', 'pointerdown', 11); await ok(await until(() => T.info.y > 8), m + ' 按住能升高', T.info.y.toFixed(1)); point('#fly', 'pointerup', 11); await ok(await until(() => T.info.ground), m + ' 松手能落下');
       const D = Sim.MAPS[m].TOYS, g = D.GOALS[0], q = D.PADS[0], a = D.AIR[0];
       T.alone(q.x, q.z); await ok(await until(() => T.info.y > 6), m + ' 蹦床能弹起来', T.info.y.toFixed(1));
       T.alone(s.x, s.z); T.move(g.x + g.nx * 5, 0, g.z + g.nz * 5); Object.assign(T.g.balls[0], { x: g.x + g.nx * 3, z: g.z + g.nz * 3, y: 0, vx: -g.nx * 10, vy: 0, vz: -g.nz * 10, rest: 0, throwT: 0, wait: 0, hot: 3, by: T.g.player });
-      await ok(await until(() => $('#banner').classList.contains('on') && $('#banner').textContent === (document.documentElement.lang === 'en' ? { school: 'Goal!', sea: 'It’s in!' } : { school: '进球啦！', sea: '进啦！' })[m]), m + ' 进球会庆祝', $('#banner').textContent);
+      await ok(await until(() => $('#banner').classList.contains('on') && $('#banner').textContent === T.goal(m)), m + ' 进球会庆祝', $('#banner').textContent);
       T.move(a[0], a[1] - 1, a[2]); await ok(await until(() => T.g.air[0] > 0), m + ' 气球会破');
       for (let i = 0; i < 4; i++) {
         T.alone(s.x, s.z); T.put('zombie', s.x + 4, s.z); const k = T.g.kills;

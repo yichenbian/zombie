@@ -1,6 +1,6 @@
 // 帮手：跟着走、跟着飞、跟着停、跟着打
 const { test, describe } = require('node:test'), assert = require('node:assert/strict');
-const { Sim, MAP_IDS, game, put, run, until, dist, gap, covers, topAt, openSpot, withTeam, randomInput } = require('../lib/sim.js');
+const { Sim, MAP_IDS, game, put, run, until, dist, gap, covers, topAt, openSpot, clearSpot, withTeam, randomInput } = require('../lib/sim.js');
 const { CFG, GUNS, FIELD } = Sim, ALL = CFG.kids + CFG.extra - 1;   // 留一个不当帮手，不然大家都得救，这局就结束了
 
 const far = G => Math.max(...G.team.map(c => dist(c, G.player))), high = G => Math.max(...G.team.map(c => Math.abs(c.y - G.player.y)));
@@ -19,6 +19,7 @@ for (const map of MAP_IDS) describe(map, () => {
     test('跟着走、跟着飞、跟着落地', () => {
       const G = withTeam(map, n), p = G.player; run(G, 2);
       run(G, 2, { x: -1 }); assert.ok(far(G) < wide + 3, '走的时候掉队 ' + far(G));
+      const s = clearSpot(map); Object.assign(p, { x: s.x, z: s.z }); run(G, 2);   // 换到头顶上也空的地方，不然会落在球门、云上
       run(G, 2.2, { fly: true }); assert.ok(p.y > 6 && high(G) < 2.5 && G.team.every(c => !c.ground), '没有一起飞 ' + high(G));
       assert.ok(until(G, () => p.ground, 10) < 10); run(G, 2);
       assert.ok(G.team.every(c => c.ground && c.y < 3), '没有都落下来');

@@ -33,6 +33,12 @@ test('用到的文字都写了，每张地图都有名字', () => {
   for (const k of new Set([...used, ...MAP_IDS, ...MAP_IDS.flatMap(m => ['goTo_' + m, 'load_' + m])])) assert.ok(k in TEXT.zh, '没有写这个文字：' + k);
 });
 
+test('开始画面和两个人的房间里，每张地图都有按钮', () => {
+  for (const m of MAP_IDS) assert.equal(html.split(`<button data-map="${m}">`).length - 1, 2, m + ' 的按钮不对');
+  assert.equal(html.split('class="others"').length - 1, 2, '暂停和结束画面里要能去别的地图');
+  for (const m of MAP_IDS) assert.match(main, new RegExp(`^    ${m}: \\{ icon: '(${[...html.matchAll(/symbol id="([^"]+)"/g)].map(a => a[1]).join('|')})'`, 'm'), 'main.js 的 PLACE 里没有写 ' + m);
+});
+
 test('网页里用到的文件都在，js 文件夹里的都用上了', () => {
   for (const { file } of files) assert.ok(fs.existsSync(path.join(ROOT, file)), '找不到 ' + file);
   for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) assert.ok(scripts.includes('js/' + f), `js/${f} 没有写进 index.html`);

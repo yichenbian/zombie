@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>僵尸抓人</title>
-<meta name="claude:search" content="A 3D browser game for kids set in a school playground or on the ocean floor, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. One player, or two players online as a boy and a girl. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，海底世界，会飞的小男孩，两个人联网一起玩。">
+<meta name="claude:search" content="A 3D browser game for kids set in a school playground, on the ocean floor or in a zombie lab, a zombie tag game. The player is a boy with goggles who flies high, rests on roofs and clouds, turns zombies back into kids by touch, and zaps cartoon zombies with a toy blaster. One player, or two players online as a boy and a girl. Works with keyboard or touch on tablets. Chinese and English. 僵尸抓人小游戏，学校操场，海底世界，僵尸实验室，会飞的小男孩，两个人联网一起玩。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=e4af9a4d">
+<link rel="stylesheet" href="style.css?v=a35eff65">
 </head>
 <body class="menu">
 <canvas id="view"></canvas>
@@ -24,6 +24,7 @@
   <symbol id="i-fire" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M25 2c2 8 14 14 14 27 0 10-7 16-15 16S9 39 9 30c0-7 4-10 6-16 3 2 4 5 4 8 5-5 7-12 6-20Zm0 24c-1 5-6 6-6 11 0 3 2 5 5 5s6-2 6-6c0-4-4-6-5-10Z" fill="currentColor"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 72 60"><path d="M8 32 36 8l28 24v26H8Z" fill="#ffd9a0" stroke="#22304f" stroke-width="4" stroke-linejoin="round"/><path d="M3 34 36 6l33 28" fill="none" stroke="#c9546c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="m36 24 4 8 9 1-6.5 6 1.5 9-8-4-8 4 1.5-9-6.5-6 9-1Z" fill="#4aa8f5"/></symbol>
   <symbol id="i-whale" viewBox="0 0 72 60"><path d="M6 34c0-12 11-20 25-20 13 0 19 9 23 15 3 4 7 3 7-2-6-1-9-6-9-12 5-1 8 1 10 4 2-4 5-6 9-6 1 7-2 12-7 14 1 16-9 25-26 25C19 52 6 46 6 34Z" fill="#4aa8f5" stroke="#22304f" stroke-width="3.500" stroke-linejoin="round"/><path d="M9 39c7 4 20 5 31 1-2 7-8 10-17 10C15 50 10 45 9 39Z" fill="#e6f6ff"/><circle cx="19" cy="31" r="2.800" fill="#22304f"/><path d="M29 9c0-4-3-6-7-6M31 9c0-4 3-6 7-6" fill="none" stroke="#4aa8f5" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 72 60"><path d="M28 8v14L12 46c-3 5 0 11 6 11h36c6 0 9-6 6-11L44 22V8Z" fill="#eefcff" stroke="#22304f" stroke-width="4" stroke-linejoin="round"/><path d="M21 37c5-3 10 3 15 0s10-3 15 0l6 10c2 4 0 7-3 7H18c-3 0-5-3-3-7Z" fill="#6fd52c"/><path d="M25 6h22" stroke="#22304f" stroke-width="6" stroke-linecap="round"/><circle cx="27" cy="47" r="4" fill="#d8ff8a"/><circle cx="42" cy="45" r="5" fill="#d8ff8a"/><circle cx="36" cy="28" r="3" fill="#6fd52c"/><g fill="#8df03c" stroke="#22304f" stroke-width="2.500"><circle cx="59" cy="16" r="6"/><circle cx="13" cy="20" r="4.500"/></g></symbol>
   <symbol id="i-arrow" viewBox="0 0 48 32"><path d="M2 12h24V3l20 13-20 13v-9H2Z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path class="cross" d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
@@ -73,16 +74,17 @@
   <div id="maps">
     <button data-map="school"><svg><use href="#i-cloud"/></svg><span data-t="school"></span></button>
     <button data-map="sea"><svg><use href="#i-whale"/></svg><span data-t="sea"></span></button>
+    <button data-map="lab"><svg><use href="#i-flask"/></svg><span data-t="lab"></span></button>
   </div>
   <div class="row"><button class="big" id="bStart" data-t="start"></button><button class="big two" id="bDuo" data-t="duo"></button><button class="lang" id="bLang"></button></div>
 </div>
 <div id="paused" class="screen" hidden>
   <div class="card"><h2 data-t="paused"></h2>
-    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button><button class="lang other"></button><button class="lang home" data-t="home"></button></div>
+    <button class="big" id="bResume" data-t="resume"></button><button class="lang" id="bQuit" data-t="restart"></button><div class="others"></div><button class="lang home" data-t="home"></button></div>
 </div>
 <div id="end" class="screen" hidden>
   <div class="card"><img id="endFace" alt=""><h2 id="endTitle"></h2><p id="endText"></p>
-    <button class="big" id="bAgain" data-t="again"></button><button class="lang other"></button><button class="lang home" data-t="home"></button></div>
+    <button class="big" id="bAgain" data-t="again"></button><div class="others"></div><button class="lang home" data-t="home"></button></div>
 </div>
 <div id="duo" class="screen" hidden>
   <div class="card"><h2 id="duoTitle"></h2>
@@ -93,6 +95,7 @@
     <div class="maps">
       <button data-map="school"><svg><use href="#i-cloud"/></svg><span data-t="school"></span></button>
       <button data-map="sea"><svg><use href="#i-whale"/></svg><span data-t="sea"></span></button>
+      <button data-map="lab"><svg><use href="#i-flask"/></svg><span data-t="lab"></span></button>
     </div>
     <p id="duoMsg" role="status"></p>
     <div class="row"><button class="lang" id="bBack" data-t="back"></button><button class="lang" id="bShare"></button><button class="big" id="bGo" data-t="go2"></button></div></div>
@@ -105,17 +108,21 @@
 <div id="fail" hidden></div>
 
 <!-- 每次改了 js 或 css，运行一次 npm run stamp，它会把所有 v= 换成新的。不换的话，平板会拿旧文件配新网页 -->
-<script src="vendor/three.min.js?v=e4af9a4d"></script>
-<script src="vendor/peerjs.min.js?v=e4af9a4d"></script>
-<script src="js/map-school.js?v=e4af9a4d"></script>
-<script src="js/map-sea.js?v=e4af9a4d"></script>
-<script src="js/sim.js?v=e4af9a4d"></script>
-<script src="js/sync.js?v=e4af9a4d"></script>
-<script src="js/link.js?v=e4af9a4d"></script>
-<script src="js/models.js?v=e4af9a4d"></script>
-<script src="js/world.js?v=e4af9a4d"></script>
-<script src="js/sea.js?v=e4af9a4d"></script>
-<script src="js/toys.js?v=e4af9a4d"></script>
-<script src="js/main.js?v=e4af9a4d"></script>
+<script src="vendor/three.min.js?v=a35eff65"></script>
+<script src="vendor/peerjs.min.js?v=a35eff65"></script>
+<script src="js/map-school.js?v=a35eff65"></script>
+<script src="js/map-sea.js?v=a35eff65"></script>
+<script src="js/map-lab.js?v=a35eff65"></script>
+<script src="js/sim.js?v=a35eff65"></script>
+<script src="js/sync.js?v=a35eff65"></script>
+<script src="js/link.js?v=a35eff65"></script>
+<script src="js/models.js?v=a35eff65"></script>
+<script src="js/world.js?v=a35eff65"></script>
+<script src="js/sea.js?v=a35eff65"></script>
+<script src="js/lab-yard.js?v=a35eff65"></script>
+<script src="js/lab-room.js?v=a35eff65"></script>
+<script src="js/lab.js?v=a35eff65"></script>
+<script src="js/toys.js?v=a35eff65"></script>
+<script src="js/main.js?v=a35eff65"></script>
 </body>
 </html>

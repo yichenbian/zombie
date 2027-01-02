@@ -7,7 +7,7 @@ const HUD = ['.hearts', '.name', '#clock', '#count', '#tools', '#mini', '#how', 
 
 async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts }) {
   const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: !!size.touch, isMobile: !!size.touch });
-  const page = await ctx.newPage(), fails = [], errors = [], cost = { calls: 0, tris: 0 }, times = [], lang = map === 'sea' ? 'en' : 'zh';   // 两种语言都要测到：海底用英文玩
+  const page = await ctx.newPage(), fails = [], errors = [], cost = { calls: 0, tris: 0 }, times = [], lang = map === 'sea' || (map === 'lab' && size.height > size.width) ? 'en' : 'zh';   // 两种语言都要测到：海底、竖着拿的实验室用英文玩
   page.setDefaultTimeout(30000);   // 电脑忙的时候会很慢，等久一点；平时用不到
   page.on('pageerror', e => errors.push(e.stack)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   await page.addInitScript(SCRIPT);
@@ -30,8 +30,10 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
   const when = (f, why, a) => page.waitForFunction(f, a, { polling: 30 }).catch(() => { throw new Error('等不到：' + why); });
   const speed = n => run(n => { T.speed = n; }, n), playing = () => when(() => zombieTag.state === 'play', '开始玩');
   const layout = async (names, must) => { const r = await run(n => T.layout(n), names); need(!r.bad.length, r.bad.join('；')); for (const m of must) need(r.seen.includes(m), m + ' 看不见'); };
+  // 卡片不用滚动就看得完，去别的地图的按钮都在
+  const fits = async s => { const r = await run(s => { const c = document.querySelector(s + ' .card'); return [c.scrollHeight <= c.clientHeight + 2 && c.scrollWidth <= c.clientWidth + 2, [...c.querySelectorAll('.other')].map(e => e.dataset.map).join()]; }, s); need(r[0], s + ' 放不下，要滚动才看得完'); need(r[1] === others.join(), '去别的地图的按钮不对：' + r[1]); const all = others.map(m => `${s} .other[data-map=${m}]`); await layout(all, all); };
   const open = async () => { await page.goto(url); await when(() => window.zombieTag, '游戏打开'); };
-  const spot = openSpot(map), other = Object.keys(Sim.MAPS).find(m => m !== map);
+  const spot = openSpot(map), others = Object.keys(Sim.MAPS).filter(m => m !== map), MAPS = Object.keys(Sim.MAPS).map(m => `#maps [data-map=${m}]`);
   const alone = (x = spot.x, z = spot.z) => run(([x, z]) => T.alone(x, z), [x, z]);
 
   try {
@@ -39,7 +41,7 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
 
     await step('菜单', async () => {
       need((await info()).map === 'school', '第一次打开应该是学校');
-      await layout(MENU, MENU);
+      await layout(MENU, MENU); await layout(MAPS, MAPS);
       const t = (await info()).t; await when(t => T.g.t > t, '菜单后面的演示在动', t);
     });
     await step('选地图', async () => {
@@ -49,7 +51,7 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
     });
     await step('换语言', async () => {
       const title = () => run(() => document.querySelector('#start h1').textContent), zh = await title();
-      await hands.press('#bLang'); need(await title() !== zh, '标题没有变'); await layout(MENU, MENU);
+      await hands.press('#bLang'); need(await title() !== zh, '标题没有变'); await layout(MENU, MENU); await layout(MAPS, MAPS);
       if (lang === 'zh') { await hands.press('#bLang'); need(await title() === zh, '换不回来'); }
     });
     await step('开始', async () => {
@@ -98,7 +100,7 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
     await step('把球踢进球门', async () => {
       const g = D.GOALS[0]; await alone(g.x + g.nx * 4.2, g.z + g.nz * 4.2);
       await run(g => Object.assign(T.g.balls[0], { x: g.x + g.nx * 3.3, z: g.z + g.nz * 3.3, y: 0, vx: 0, vy: 0, vz: 0, rest: 0, throwT: 0, wait: 0 }), g);
-      await run(() => { T.said = []; }); await hands.walk(-g.nx, -g.nz); await when(t => T.said.includes(t), '庆祝进球', { zh: { school: '进球啦！', sea: '进啦！' }, en: { school: 'Goal!', sea: 'It’s in!' } }[lang][map]); await hands.walk(0, 0);
+      await run(() => { T.said = []; }); await hands.walk(-g.nx, -g.nz); await when(m => T.said.includes(T.goal(m)), '庆祝进球', map); await hands.walk(0, 0);
     });
     await step('大球撞倒球瓶', async () => {
       const q = D.PINS; await alone(q.x, q.z - 4.5);
@@ -109,9 +111,17 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
       const [x, y, z] = D.AIR[0]; await alone(x, z); await run(([x, y, z]) => T.move(x, y - 2.5, z), [x, y, z]); await hands.fly(true); await when(() => T.g.air[0] > 0, '气球破了'); await hands.fly(false);
     });
 
+    if (map === 'lab') await step('走进 LAB 大门', async () => {
+      // 从门外 5 米，穿过门中间，走到门里 5 米。side：在门的哪一边，里面是正的
+      const g = Sim.MAPS.lab.GATE, l = Math.hypot(g.x1 - g.x0, g.z1 - g.z0), nx = (g.z1 - g.z0) / l, nz = (g.x0 - g.x1) / l, x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2;
+      await alone(x - nx * 5, z - nz * 5); await run(() => { T.high = 0; const f = () => { T.high = Math.max(T.high, T.g.player.y); requestAnimationFrame(f); }; f(); });
+      await hands.walk(Math.sign(nx), Math.sign(nz)); await when(([x, z, nx, nz]) => (T.info.x - x) * nx + (T.info.z - z) * nz > 3, '走到门里面', [x, z, nx, nz]); await hands.walk(0, 0);
+      need(await run(() => T.high) === 0, '应该是走进去的，不是飞进去的');
+    });
+
     await step('暂停和继续', async () => {
       await alone(); await hands.press('#bPause'); need((await info()).state === 'pause', '没有停');
-      await layout(['#paused .card'], ['#paused .card']);
+      await layout(['#paused .card'], ['#paused .card']); await fits('#paused');
       const t = (await info()).t; await run(() => T.frames(10)); need((await info()).t === t, '暂停了时间还在走');
       await hands.press('#bResume'); await when(t => T.info.state === 'play' && T.info.t > t, '继续', t);
     });
@@ -153,17 +163,19 @@ async function play(browser, url, { name, size, map }, { Sim, shots, fail, fonts
 
     await step('时间到，结束画面，再玩一次', async () => {
       await run(() => { T.old = T.g; T.g.time = 0.1; }); await speed(3); await when(() => !document.querySelector('#end').hidden, '结束画面');
-      await layout(['#end .card'], ['#end .card']); need(/\d/.test(await page.textContent('#endText')), '没有写成绩');
+      await layout(['#end .card'], ['#end .card']); await fits('#end'); need(/\d/.test(await page.textContent('#endText')), '没有写成绩');
       await hands.press('#bAgain'); await playing(); await speed(1);
       const p = await info(); need(await run(() => T.g !== T.old) && p.kills < 5 && p.team < 5 && p.map === map && await run(() => +document.querySelector('#kn').textContent) < 5, '没有重新开始：' + JSON.stringify(p));
     });
     await step('暂停里换地图', async () => {
-      await run(() => { T.old = T.g; }); await hands.press('#bPause'); await hands.press('#paused .other'); await speed(3);
-      await when(m => zombieTag.map === m && zombieTag.state === 'play', '去 ' + other, other); await speed(1);
-      need(await run(() => T.g !== T.old), '没有重新开始');
+      for (const m of others) {
+        await run(() => { T.old = T.g; }); await hands.press('#bPause'); await hands.press(`#paused .other[data-map=${m}]`); await speed(3);
+        await when(m => zombieTag.map === m && zombieTag.state === 'play', '去 ' + m, m); await speed(1);
+        need(await run(() => T.g !== T.old), '没有重新开始');
+      }
     });
     await step('重新打开，还记得地图和语言', async () => {
-      await open(); need((await info()).map === other, '忘了地图'); need(await run(() => document.documentElement.lang.slice(0, 2)) === lang, '忘了语言');
+      await open(); need((await info()).map === others.at(-1), '忘了地图'); need(await run(() => document.documentElement.lang.slice(0, 2)) === lang, '忘了语言');
     });
   } catch (e) { fails.push('测试停下来了：' + e.message); await page.screenshot({ path: file('错-停下') }).catch(() => {}); }
   await step('网页没有报错', async () => need(!errors.length, [...new Set(errors)].slice(0, 3).join(' | ').replace(/\n/g, ' ')));

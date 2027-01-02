@@ -8,17 +8,23 @@
       err_none: '没有这个房间，看看号码对不对', err_full: '这个房间已经有两个人了', err_far: '连不上小伙伴。再试一次，或者换一个网络', err_net: '连不上网，看看 Wi-Fi 再试试', err_old: '两边的游戏版本不一样，请都刷新一下网页', err_no: '这个浏览器不能两个人玩，请换 Safari 或 Chrome',
       off_lost: '小伙伴掉线了', offp_lost: '正在等小伙伴回来…', off_off: '连接断了', offp_off: '正在重新连…', off_bye: '小伙伴不玩了', offp_bye: '下次再一起玩！', alone: '我自己接着玩', winDuo: (s, k, t) => `你们一起救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你们！` : ''),
       r1: '按住“飞”就往上飞，帮手也跟着飞。松手慢慢落下', pals: '帮手', pal: '有帮手啦！', r2: '碰到小朋友或僵尸，就变成你的帮手！僵尸抓不到你', star: '普通枪', ice: '冰枪', bolt: '闪电枪', fire: '火枪', r3: '按“打”开枪，帮手也一起打！还能换冰、闪电、火', r4: '房顶、篮筐、树上、云上都能停，不用一直按',
-      goal: '进球啦！', goal_sea: '进啦！', strike: '全部撞倒啦！', go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
+      goal: '进球啦！', goal_sea: '进啦！', strike: '全部撞倒啦！', go: '出发！', horde: '僵尸大军来啦！快去救人！', perch: '站稳啦！可以松手休息', school: '学校', sea: '海底', goTo_sea: '去海底玩', goTo_school: '去学校玩', load_sea: '正在去海底…', load_school: '正在去学校…', lab: '僵尸实验室', goTo_lab: '去实验室玩', load_lab: '正在去僵尸实验室…', r4_lab: '房顶、大罐子、飞碟、南瓜上都能停。LAB 大门能进去！', fly_sea: '游', flyTag_sea: '（会游泳！）', r1_sea: '按住“游”就往上游，帮手也跟着游。松手慢慢沉下去', r4_sea: '沉船、潜水艇、鲸鱼、水母上都能停，不用一直按', win: '你赢了！', winAll: '大家都得救啦！', winText: (s, k, t) => `你救回了 ${s} 个小朋友，打倒了 ${k} 个僵尸！` + (t ? `有 ${t} 个帮手陪着你！` : '') },
     en: { title: 'Zombie Tag', you: 'You', flyTag: '(can fly!)', zombies: 'Zombies:', shoot: 'Zap', shootKey: 'F key', saved: 'Saved', popped: 'Zapped', how: 'How to play', fly: 'Fly', flyKey: 'Enter / Space', paused: 'Taking a break', resume: 'Keep playing', restart: 'Start over', again: 'Play again',
       help: 'How to play', sound: 'Sound', pause: 'Pause', lang: '中文',
       start: '1 Player', duo: '2 Players', duoTip: 'Open the same web page on two devices and play together', openRoom: 'Make a room', joinRoom: 'I have a number', back: 'Back', home: 'Main menu', roomNo: 'Room number', roomTip: 'Your friend opens the same page, taps “2 Players”, then “I have a number”', share: 'Send the link', copied: 'Link copied. Send it to your friend!', typeNo: 'Type the room number', opening: 'Making a room…', finding: 'Looking for your friend…', found: 'Your friend is here!', friend: 'Friend', coming: 'Not here yet', boy: 'Boy', girl: 'Girl', swap: 'Swap', go2: 'Play', ready: 'Waiting for your friend…',
       err_none: 'No such room. Check the number', err_full: 'That room already has two players', err_far: 'Can’t reach your friend. Try again, or use a different network', err_net: 'No internet. Check the Wi-Fi and try again', err_old: 'The two games are different versions. Please reload both pages', err_no: 'This browser can’t do 2 players. Please try Safari or Chrome',
       off_lost: 'Your friend got cut off', offp_lost: 'Waiting for them to come back…', off_off: 'Connection lost', offp_off: 'Connecting again…', off_bye: 'Your friend left', offp_bye: 'Play together again soon!', alone: 'Keep playing alone', winDuo: (s, k, t) => `Together you saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : ''),
       r1: 'Hold Fly to go up. Your helpers fly too! Let go to float down', pals: 'Helpers:', pal: 'You got a helper!', r2: 'Touch a kid or a zombie and they become your helper! Zombies can’t get you', star: 'Star blaster', ice: 'Ice blaster', bolt: 'Lightning blaster', fire: 'Fire blaster', r3: 'Zap the zombies and your helpers zap too! Try ice, lightning and fire', r4: 'Rest on roofs, the hoop, trees and clouds. No need to hold',
-      goal: 'Goal!', goal_sea: 'It’s in!', strike: 'Strike! All down!', go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
+      goal: 'Goal!', goal_sea: 'It’s in!', strike: 'Strike! All down!', go: 'Go!', horde: 'Zombie crowd! Save everyone!', perch: 'Nice landing! You can let go', school: 'School', sea: 'Ocean', goTo_sea: 'Go to the ocean', goTo_school: 'Go to school', load_sea: 'Diving in…', load_school: 'Off to school…', lab: 'Zombie Lab', goTo_lab: 'Go to the lab', load_lab: 'Sneaking into the lab…', r4_lab: 'Rest on roofs, big tanks, saucers and pumpkins. Walk in through the LAB gate!', fly_sea: 'Swim', flyTag_sea: '(can swim!)', r1_sea: 'Hold Swim to go up. Your helpers swim too! Let go to sink down', r4_sea: 'Rest on the shipwreck, submarine, whale and jellyfish. No need to hold', win: 'You win!', winAll: 'Everyone is saved!', winText: (s, k, t) => `You saved ${s} ${s === 1 ? 'kid' : 'kids'} and zapped ${k} ${k === 1 ? 'zombie' : 'zombies'}!` + (t ? ` ${t} ${t === 1 ? 'helper is' : 'helpers are'} with you!` : '') }
+  };
+  // 每张地图不一样的小地方：icon 说明牌上的图，wind 风声多高，burst 气球破了的颜色，water 在水里（泡泡往上飘、戴头盔）
+  const PLACE = {
+    school: { icon: 'i-cloud', wind: 700, burst: ['#ff4f6d', '#ffe23d', '#3fa9ff', '#5fce5a', '#b06bff'] },
+    sea: { icon: 'i-whale', wind: 260, burst: ['#ffffff', '#bdf3ff', '#ffe45a'], water: true },
+    lab: { icon: 'i-flask', wind: 480, burst: ['#ffffff', '#c8ffb0', '#d9c2ff', '#a6ff3a'] }
   };
   let lang = 'zh', muted = false, map = 'school';
-  try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; if (localStorage.getItem('zt-map') === 'sea') map = 'sea'; } catch (e) {}
+  try { lang = localStorage.getItem('zt-lang') === 'en' ? 'en' : 'zh'; muted = localStorage.getItem('zt-mute') === '1'; const m = localStorage.getItem('zt-map'); if (Object.hasOwn(Sim.MAPS, m)) map = m; } catch (e) {}
   const T = k => TEXT[lang][k + '_' + map] || TEXT[lang][k];
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
@@ -54,7 +60,7 @@
     sizeMini(); measure();
   }
 
-  // ---------- 场景：学校或海底。第一次去的时候才搭 ----------
+  // ---------- 场景：每张地图第一次去的时候才搭 ----------
   const built = {}; let world;
   function loadWorld() {
     Sim.use(map);
@@ -203,7 +209,7 @@
         ac = new (window.AudioContext || window.webkitAudioContext)();
         const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const s = ac.createBufferSource(), f = ac.createBiquadFilter(); noiseBuf = buf; s.buffer = buf; s.loop = true; f.type = 'bandpass'; windF = f; f.frequency.value = map === 'sea' ? 260 : 700; f.Q.value = 0.8;
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(); noiseBuf = buf; s.buffer = buf; s.loop = true; f.type = 'bandpass'; windF = f; f.frequency.value = PLACE[map].wind; f.Q.value = 0.8;
         wind = ac.createGain(); wind.gain.value = 0; s.connect(f).connect(wind).connect(ac.destination); s.start();
       }
       if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -331,7 +337,7 @@
   // ---------- 界面 ----------
   function rules() {
     const go = '<svg><use href="#i-arrow"/></svg>', img = n => `<img src="${pics[n]}" alt="">`;
-    const pic = [img('fly'), img('kid') + img('kidz') + go + img('pal'), img('aim') + '<span class="els">' + ['ice', 'bolt', 'fire'].map(n => `<svg style="color:${GUN[n][1]}"><use href="#i-${n}"/></svg>`).join('') + '</span>', `<svg class="w cloud"><use href="#${map === 'sea' ? 'i-whale' : 'i-cloud'}"/></svg>`];
+    const pic = [img('fly'), img('kid') + img('kidz') + go + img('pal'), img('aim') + '<span class="els">' + ['ice', 'bolt', 'fire'].map(n => `<svg style="color:${GUN[n][1]}"><use href="#i-${n}"/></svg>`).join('') + '</span>', `<svg class="w cloud"><use href="#${PLACE[map].icon}"/></svg>`];
     const html = pic.map((p, i) => `<div class="rule${i === 1 ? ' two' : ''}"><div class="pic">${p}</div><span>${T('r' + (i + 1))}</span></div>`).join('');
     document.querySelectorAll('.rules').forEach(e => { e.innerHTML = html; });
   }
@@ -340,7 +346,7 @@
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
     document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', T(e.dataset.l)));
     $('bLang').textContent = T('lang'); rules();
-    document.querySelectorAll('.other').forEach(e => { e.textContent = T('goTo_' + (map === 'sea' ? 'school' : 'sea')); });
+    document.querySelectorAll('.others').forEach(e => { e.innerHTML = Object.keys(Sim.MAPS).filter(m => m !== map).map(m => `<button class="lang other" data-map="${m}">${T('goTo_' + m)}</button>`).join(''); });
     if (!$('duo').hidden) lobby();
     document.querySelectorAll('#maps button').forEach(e => { const on = e.dataset.map === map; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); });
   }
@@ -384,9 +390,15 @@
     const { width: w, height: h } = mini, k = mx(1) - mx(0), dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
     mr = Math.max(w * 0.031, 4.4 * w / mini.clientWidth);
     back = sheet(w, h, g => {
-      const toys = Sim.MAPS[map].TOYS; g.fillStyle = '#ffe45a99'; for (const p of toys.PADS) { g.beginPath(); g.arc(mx(p.x), mz(p.z), p.r * k, 0, 7); g.fill(); }   // 蹦床
-      g.fillStyle = '#ffffff24';
-      for (const o of Sim.MAPS[map].OBST) { g.beginPath(); if (o.w) g.rect(mx(o.x - o.w / 2), mz(o.z - o.d / 2), o.w * k, o.d * k); else g.arc(mx(o.x), mz(o.z), Math.max(1, o.r * k), 0, 7); g.fill(); }
+      const { TOYS: toys, OBST, GATE: q } = Sim.MAPS[map];
+      if (q) {   // 实验室那一半淡淡的绿色：沿着大门和墙，一直到东边
+        const b = Sim.FIELD; g.fillStyle = '#8dff5a26'; g.beginPath();
+        for (const [x, z] of [[q.x0, b.z0], [q.x0, q.z0], [q.x1, q.z1], [q.x1, b.z1], [b.x1, b.z1], [b.x1, b.z0]]) g.lineTo(mx(x), mz(z));
+        g.fill();
+      }
+      g.fillStyle = '#ffe45a99'; for (const p of toys.PADS) { g.beginPath(); g.arc(mx(p.x), mz(p.z), p.r * k, 0, 7); g.fill(); }   // 蹦床
+      for (const o of OBST) { g.fillStyle = o.type === 'wall' ? '#ffffffb0' : '#ffffff24'; g.beginPath(); if (o.w) g.rect(mx(o.x - o.w / 2), mz(o.z - o.d / 2), o.w * k, o.d * k); else g.arc(mx(o.x), mz(o.z), Math.max(1, o.r * k), 0, 7); g.fill(); }
+      if (q) { g.strokeStyle = g.shadowColor = '#8dff3c'; g.shadowBlur = k * 3; g.lineWidth = k * 1.8; g.lineCap = 'round'; for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(mx(q.x0), mz(q.z0)); g.lineTo(mx(q.x1), mz(q.z1)); g.stroke(); } }   // 发光的绿线是大门，画两次更亮
     });
     const s = Math.ceil(mr * 2.6), c = s / 2, head = (skin, top, eye, line) => sheet(s, s, g => {
       dot(g, c, c, mr * 1.2, line); dot(g, c, c, mr, top);
@@ -479,7 +491,7 @@
   function setMap(id) {
     if (id === map) return;
     map = id; back = null; save('zt-map', id); loadWorld(); warm(); texts(); newGame(); demo = 0; snap = true;
-    if (windF) windF.frequency.value = map === 'sea' ? 260 : 700;
+    if (windF) windF.frequency.value = PLACE[map].wind;
   }
   // 平板搭新场景要一会儿：先把“正在去海底…”画出来，再动手，不然像没点到
   let moving = false;
@@ -494,8 +506,8 @@
     })));
   }
   document.querySelectorAll('#maps button').forEach(e => { e.onclick = () => { travel(e.dataset.map, SFX.pick); e.blur(); }; });
-  const other = () => map === 'sea' ? 'school' : 'sea';
-  document.querySelectorAll('.other').forEach(e => { e.onclick = () => duo ? round(other()) : travel(other(), begin); });
+  // 暂停和结束画面里“去别的地图”的按钮，换了地图会重新写，所以听外面那一层
+  document.querySelectorAll('.others').forEach(e => { e.onclick = ev => { const b = ev.target.closest('.other'); if (b) duo ? round(b.dataset.map) : travel(b.dataset.map, begin); }; });
   $('bStart').onclick = begin; $('bAgain').onclick = $('bQuit').onclick = () => duo ? round(map) : begin();
   $('bResume').onclick = () => resume(); $('bPause').onclick = () => pause(); document.querySelectorAll('.home').forEach(e => { e.onclick = home; });
   $('bLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('zt-lang', lang); texts(); };
@@ -649,7 +661,7 @@
     if (ev.type === 'cure') puff(c.x, 1.2, c.z, ['#ffe45a', '#ffffff', '#ff9cc0', '#7fd4ff'], 24, { speed: 2.6, up: 3, size: 0.12, life: 0.9 });
     if (ev.type === 'join') puff(c.x, 1.3, c.z, ['#6fd0ff', '#ffe45a', '#ffffff'], 16, { speed: 2.2, up: 2.6, size: 0.11, life: 0.7 });
     if (ev.type === 'bounce') puff(c.x, 0.3, c.z, ['#ffe45a', '#ffffff', '#6fd0ff'], 14, { speed: 3, up: 1.6, size: 0.11, life: 0.5 });
-    if (ev.type === 'burst') puff(ev.x, ev.y, ev.z, map === 'sea' ? ['#ffffff', '#bdf3ff', '#ffe45a'] : ['#ff4f6d', '#ffe23d', '#3fa9ff', '#5fce5a', '#b06bff'], 20, { speed: 3.6, up: 1.6, g: 5, size: 0.12, life: 0.8 });
+    if (ev.type === 'burst') puff(ev.x, ev.y, ev.z, PLACE[map].burst, 20, { speed: 3.6, up: 1.6, g: 5, size: 0.12, life: 0.8 });
     if (ev.type === 'goal' && ev.c) puff(ev.x, ev.y + 0.6, ev.z, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e', '#ffffff'], 40, { speed: 3.6, up: 5, g: 6, size: 0.14, life: 1.3, spread: 1 });
     if (ev.type === 'strike') puff(ev.x, 1.4, ev.z, ['#ff6b8a', '#ffd54a', '#5cc4ff', '#8be04e', '#ffffff'], 40, { speed: 3.6, up: 5, g: 6, size: 0.14, life: 1.3, spread: 2 });
     if (ev.type === 'bolt' && ev.pts.some(q => inView(...q))) {   // 你自己的闪电粗一点、排在最前面；帮手的细一点
@@ -728,7 +740,7 @@
       r.root.scale.setScalar(s * (undead ? 1.05 : 1));
       r.root.updateMatrixWorld(true); shades = r.shade(shadeM, shades);
       if (!seen) continue;
-      if (!undead && map === 'sea') { helmM.setMatrixAt(helms++, m4.multiplyMatrices(r.head.matrixWorld, helmAt)); }
+      if (!undead && PLACE[map].water) { helmM.setMatrixAt(helms++, m4.multiplyMatrices(r.head.matrixWorld, helmAt)); }
       if (isP && !isMe) {
         const m = markF[isGirl(c) ? 'girl' : 'boy']; m.visible = true; m.position.set(c.x, c.y + 2.95 + Math.sin(clockT * 4 + 1) * 0.1, c.z); m.scale.setScalar(1.15);
       }
@@ -740,9 +752,9 @@
         if (mark.visible) { mark.position.set(c.x, c.y + 2.85 + Math.sin(clockT * 4) * 0.1, c.z); mark.scale.setScalar(0.95 * big); }
       }
       if (isP) {
-        if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, isGirl(c) ? ['#ffd3e6', '#ff9cc8', '#ffffff'] : ['#bff0ff', '#6fd0ff', '#ffffff'], 1, map === 'sea' ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
+        if (!c.ground && Math.random() < dt * 48) puff(c.x - Math.sin(c.face) * 0.5, c.y + 0.6, c.z - Math.cos(c.face) * 0.5, isGirl(c) ? ['#ffd3e6', '#ff9cc8', '#ffffff'] : ['#bff0ff', '#6fd0ff', '#ffffff'], 1, PLACE[map].water ? { speed: 0.4, up: 0.5, g: -3, size: 0.12, life: 0.9, spread: 0.5 } : { speed: 0.4, up: -0.6, g: 0, size: 0.12, life: 0.6, spread: 0.5 });
       } else {
-        if (c.team && !c.ground && Math.random() < dt * trail) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: map === 'sea' ? 0.5 : -0.5, g: map === 'sea' ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
+        if (c.team && !c.ground && Math.random() < dt * trail) puff(c.x, c.y + 0.5, c.z, ['#bff0ff', '#ffffff'], 1, { speed: 0.3, up: PLACE[map].water ? 0.5 : -0.5, g: PLACE[map].water ? -3 : 0, size: 0.1, life: 0.6, spread: 0.5 });
         if (c.kind === 'kid' && c.alarm > 0.25) {
           aimAt.position.set(c.x, 2.75 + hop + Math.sin(clockT * 9 + c.look) * 0.08, c.z); aimAt.quaternion.copy(cam.quaternion); aimAt.scale.setScalar(0.95 * Math.min(1, c.alarm * 1.6)); aimAt.updateMatrix(); bangM.setMatrixAt(bangs++, aimAt.matrix);
         }
@@ -817,7 +829,7 @@
     drawCam(dt);
     for (const ev of game.events.splice(0)) handle(ev);
     if (wind) wind.gain.setTargetAtTime(!muted && state === 'play' && !game.player.ground ? 0.05 : 0, ac.currentTime, 0.12);
-    if (world.tick) world.tick(clockT);
+    if (world.tick) world.tick(clockT, game.player);   // game.player 是这台屏幕跟着的人：他走到 LAB 大门后面时，门会变透明
     drawChars(dt); drawDots(dt); radar(dt);
     renderer.shadowMap.needsUpdate = !lazy || frames % 2 === 0;
     renderer.info.reset(); renderer.render(scene, cam);

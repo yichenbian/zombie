@@ -58,6 +58,17 @@
   // 三层在同一个网格里，只是画到哪里为止不一样，所以画的次数不会变多。平时看东西多大来分层，level 是 0 就一定有影子，是 1 就一定没有，用 as(层, 做什么) 临时改
   let level = null;
   const as = (n, f) => { const old = level; level = n; f(); level = old; };
+  // 把三角形按用不用得到分开。镜头总是朝北往下看（9 到 45 度）：从面往镜头去的方向，往南 1 的时候，左右最多 1.7，往上是 0 到 1.5。
+  // 影子是用背着光的面画的（three.js 就是这样），sun 是往太阳去的方向。返回 [只给影子用的, 两边都用的, 只给镜头看的]，都用不到的就不要了
+  function sortFaces({ p, i }, sun) {
+    const out = [[], [], []];
+    for (let k = 0; k < i.length; k += 3) {
+      const a = i[k] * 3, b = i[k + 1] * 3, c = i[k + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, see = Math.abs(x) * 1.7 + Math.max(y * 1.5, 0) + z > 0, dark = x * sun.x + y * sun.y + z * sun.z <= 0;
+      if (see || dark) out[see ? dark ? 1 : 2 : 0].push(i[k], i[k + 1], i[k + 2]);
+    }
+    return out;
+  }
   class Cells {
     constructor(size = 22) { this.size = size; this.cells = new Map(); }
     add(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, glow = 1) {
@@ -68,15 +79,18 @@
       this.cells.get(k)[level === 0 ? 0 : Math.max(level ?? 0, r > 0.3 ? 0 : r > 0.15 ? 1 : 2)].add(geo, color, pos, rot, scale, glow);
       return this;
     }
-    meshes(mat, cast = true, receive = true) {
+    // sun：往太阳去的方向。给了就把镜头和影子用不到的面去掉，画面一模一样，少画很多
+    meshes(mat, cast = true, receive = true, sun = null) {
       const g = new THREE.Group();
       for (const [a, b, c] of this.cells.values()) {
-        const big = a.i.length, mid = big + b.i.length, all = new Batch();
+        let from = 0, dark = a.i.length;
+        if (sun) { const [x, y, z] = sortFaces(a, sun); a.i = x.concat(y, z); from = x.length; dark = from + y.length; for (const q of [b, c]) { const [, y, z] = sortFaces(q, sun); q.i = y.concat(z); } }
+        const mid = a.i.length + b.i.length, all = new Batch();
         for (const q of [a, b, c]) { const n = all.p.length / 3; for (const k of ['p', 'n', 'c']) all[k] = all[k].concat(q[k]); all.i = all.i.concat(n ? q.i.map(v => v + n) : q.i); }
         const geo = all.geometry(), m = new THREE.Mesh(geo, mat); geo.computeBoundingSphere();
-        m.castShadow = cast && big > 0; m.receiveShadow = receive; g.add(m);
-        m.onBeforeShadow = () => geo.setDrawRange(0, big);
-        m.onBeforeRender = (rn, sc, cam) => geo.setDrawRange(0, cam.position.distanceTo(geo.boundingSphere.center) > cam.far * 0.7 ? mid : Infinity);
+        m.castShadow = cast && dark > 0; m.receiveShadow = receive; g.add(m);
+        m.onBeforeShadow = () => geo.setDrawRange(0, dark);
+        m.onBeforeRender = (rn, sc, cam) => geo.setDrawRange(from, cam.position.distanceTo(geo.boundingSphere.center) > cam.far * 0.7 ? mid - from : Infinity);
       }
       return g;
     }
@@ -86,6 +100,8 @@
   const view = new THREE.Frustum(), vm = new THREE.Matrix4(), spot = new THREE.Sphere();
   const aim = () => { if (eye) { eye.updateMatrixWorld(); view.setFromProjectionMatrix(vm.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); } };
   const seen = (x, y, z, r) => { spot.center.set(x, y, z); spot.radius = r; return !eye || view.intersectsSphere(spot); };
+
+  Object.assign(Worlds.tools, { Cells, as });   // 别的地图也用得上
 
   // ---------- 小零件 ----------
   // 小东西用面数少的形状，平板才跑得动

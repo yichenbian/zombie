@@ -6,10 +6,10 @@
 
 | 命令 | 什么时候 | 大约多久 | 要准备什么 |
 |---|---|---|---|
-| `npm test` | 每次改完都跑 | 10 秒 | 只要 Node 22 以上 |
+| `npm test` | 每次改完都跑 | 15 秒 | 只要 Node 22 以上 |
 | `npm run stamp` | 改了 js 或 css，交出去之前 | 一下子 | 无 |
-| `npm run test:web` | 准备交出去之前 | 一分多钟 | 先运行一次 `npm install`，电脑上有 Chrome |
-| `npm run test:ipad` | 发布到网上之前 | 八分钟左右 | Mac、Xcode 和它的 iOS 模拟器 |
+| `npm run test:web` | 准备交出去之前 | 两三分钟 | 先运行一次 `npm install`，电脑上有 Chrome |
+| `npm run test:ipad` | 发布到网上之前 | 十多分钟 | Mac、Xcode 和它的 iOS 模拟器 |
 | `npm run balance` | 想调难度时 | 一分钟 | 无 |
 
 顺序：改代码 → `npm test` → `npm run stamp` → `npm run test:web` → `npm run test:ipad` → 发布。
@@ -29,13 +29,14 @@
 - `relay` 中转的规则：谁能进房间，话传给谁
 - `spawn` 开局和新僵尸出现的位置、人数
 - `maps` 地图数据。改地图先看它
+- `lab` 实验室中间的墙：大门和洞走得过去，墙穿不过去，僵尸和帮手会绕路
 - `soak-*` 乱按玩很多局，看有没有人卡住、出界、坏数字
 - `balance` 难度，范围很宽
 - `page` 中英文文字、`index.html`、版本号
 
-**`tests/web/`（`npm run test:web`）** 真的 Chrome，五种屏幕、两张地图，从菜单玩到结束。会查界面有没有重叠、走到哪都看得见自己、画面会不会太重。
+**`tests/web/`（`npm run test:web`）** 真的 Chrome，五种屏幕、三张地图，从菜单玩到结束。会查界面有没有重叠、走到哪都看得见自己、画面会不会太重。
 
-- `npm run test:web -- --size=ipad --map=sea` 只跑一种。大小有 `desktop` `ipad` `ipad-tall` `phone` `phone-tall`
+- `npm run test:web -- --size=ipad --map=sea` 只跑一种（地图有 `school` `sea` `lab`）。大小有 `desktop` `ipad` `ipad-tall` `phone` `phone-tall`
 - `--duo` 只测两个人玩：开两个网页，真的连起来，开房间、加入、掉线再回来、一个人离开。名字里有“中转”的，挡住了直连
 - `--shots` 每一步都截图；不加就只在出错时截图。图在 `tests/out/web`
 - `--fonts` 用网上的字体（平时不上网，用电脑自带的字）
@@ -67,7 +68,7 @@
 3. 先故意把游戏弄坏，看它会不会红，再改回来。
 4. 网页的检查加在 `tests/web/play.js`，写一个 `step`。等东西用 `when(条件)`，不要猜时间。
 
-新地图：在 `js/` 里加好数据以后，大多数测试会自动带上它；再照着 `tests/unit/soak-sea.test.js` 加一个文件。
+新地图：在 `js/` 里加好数据以后，大多数测试会自动带上它；再照着 `tests/unit/soak-sea.test.js` 加一个文件。其他要改的地方见 `CLAUDE.md` 的“加地图”。
 
 ## 没有查到的
 

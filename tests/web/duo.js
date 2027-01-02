@@ -5,7 +5,7 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8');
 const HUD = ['.hearts', '.name', '#clock', '#count', '#tools', '#mini', '#pad', '#guns', '#shoot', '#fly'];
 
 // relay：直连不通，只能走中转（学校的 Wi-Fi 就是这样）
-async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, fonts }) {
+async function duo(browser, url, { name, a, b, map, relay }, { Sim, shots, fail, fonts }) {
   const errors = [], fails = [], times = [], port = +new URL(url).port; let count = 0;
   async function open(size, go = url) {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: !!size.touch, isMobile: !!size.touch }), page = await ctx.newPage();
@@ -21,7 +21,7 @@ async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, font
       when: (f, why, x, ms) => page.waitForFunction(f, x, { polling: 30, ...(ms && { timeout: ms }) }).catch(() => { throw new Error('等不到：' + why); }),
       async layout(names) { const r = await page.evaluate(n => T.layout(n), names); need(!r.bad.length, r.bad.join('；')); for (const n of names) need(r.seen.includes(n), n + ' 看不见'); },
       // 卡片里的东西都要在屏幕里，不用滚动
-      async card() { await p.layout(['#duo .card']); need(await page.evaluate(() => { const c = document.querySelector('#duo .card'); return c.scrollHeight <= c.clientHeight + 2; }), '卡片太高，要滚动才看得完'); }
+      async card() { await p.layout(['#duo .card']); need(await page.evaluate(() => { const c = document.querySelector('#duo .card'); return c.scrollHeight <= c.clientHeight + 2 && c.scrollWidth <= c.clientWidth + 2; }), '卡片放不下，要滚动才看得完'); }
     };
     await p.when(() => window.zombieTag, '游戏打开'); p.hands = size.touch ? await fingers(page) : keyboard(page); return p;
   }
@@ -37,7 +37,7 @@ async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, font
   const both = (f, why, x) => Promise.all(all.map(p => p.when(f, why, x)));
   const playing = () => both(() => zombieTag.state === 'play' && zombieTag.game.players.length === 2, '两边都开始玩');
   const fast = n => Promise.all(all.map(p => p.run(n => { T.speed = n; }, n)));
-  const spot = openSpot(map), other = map === 'sea' ? 'school' : 'sea';
+  const spot = openSpot(map), others = Object.keys(Sim.MAPS).filter(m => m !== map);
   const joined = () => both(() => zombieTag.duo && zombieTag.duo.up, '连上');
   // 场上只留两个人，都站在空地上
   const alone = async () => { await A.run(([x, z]) => { T.alone(x, z); }, [spot.x, spot.z]); await B.run(([x, z]) => T.move(x, 0, z), [spot.x + 2, spot.z]); await A.when(x => Math.abs(T.g.players[1].x - x) < 0.3, '对方站好', spot.x + 2); };
@@ -72,6 +72,9 @@ async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, font
     await step('加入的人按开始，两边一起开始', async () => {
       await B.hands.press('#bGo'); await playing(); for (const p of all) { need(await p.run(m => zombieTag.map === m, map), '地图不一样'); await p.run(() => { document.body.classList.add('nohow'); document.body.classList.remove('help'); }); await p.layout(HUD); }
       need(await A.run(() => T.g.player === T.g.players[0]) && await B.run(() => T.g.player === T.g.players[1]), '谁是谁弄反了');
+      // 场景拿到的也要是这台屏幕自己的人（LAB 大门挡住他时会变透明）
+      const mine = p => p.run(() => new Promise(ok => { const w = zombieTag.world, old = w.tick; w.tick = (t, me) => { w.tick = old; old(t, me); ok(T.g.players.indexOf(me)); }; }));
+      need(await mine(A) === 0 && await mine(B) === 1, '场景里跟着的人弄反了');
     });
     await step('走和飞，对方看得到', async () => {
       await alone();
@@ -112,7 +115,10 @@ async function duo(browser, url, { name, a, b, map, relay }, { shots, fail, font
       await B.hands.press('#bAgain'); await A.when(() => T.g !== T.old, '新的一局'); await playing();
     });
     await step('暂停里一起换地图', async () => {
-      await B.hands.press('#bPause'); await A.when(() => T.info.state === 'pause', '停'); await A.hands.press('#paused .other'); await both(m => zombieTag.map === m && zombieTag.state === 'play', '去 ' + other, other); await fast(1);
+      for (const [i, m] of others.entries()) {   // 两个人轮流选
+        await B.hands.press('#bPause'); await A.when(() => T.info.state === 'pause', '停'); await all[i % 2].hands.press(`#paused .other[data-map=${m}]`); await both(m => zombieTag.map === m && zombieTag.state === 'play', '去 ' + m, m);
+      }
+      await fast(1);
     });
     await step('加入的人走了，开房间的自己接着玩', async () => {
       await B.hands.press('#bPause'); await B.hands.press('#paused .home'); await B.when(() => T.info.state === 'menu' && !zombieTag.duo, '回到开头'); await B.layout(['#start h1', '#bStart', '#bDuo', '#bLang']);

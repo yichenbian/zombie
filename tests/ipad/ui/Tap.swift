@@ -85,12 +85,12 @@ final class Tap: XCTestCase {
     at("ice").tap(); let n = num("shotsFired"); at("shoot").press(forDuration: 1)
     check(until(5) { $0["gun"] as? Double == 1 && ($0["shotsFired"] as? Double ?? 0) > n }, "换冰枪、开枪"); shot("3-shoot")
     at("pause").tap(); check(until { $0["state"] as? String == "pause" }, "点“暂停”"); usleep(600_000)
-    at("other").tap(); check(until(40) { $0["map"] as? String == "school" && $0["state"] as? String == "play" }, "暂停里去学校"); shot("4-school")
+    at("lab").tap(); check(until(40) { $0["map"] as? String == "lab" && $0["state"] as? String == "play" }, "暂停里去实验室"); shot("4-lab")
     log("DONE")
 
     // 再让网页自己从头检查一遍
     open(name + "-auto", "&auto=1")
-    let end = Date().addingTimeInterval(150)
+    let end = Date().addingTimeInterval(225)
     while Date() < end { if state()["finished"] as? Bool == true { break }; usleep(500_000) }
     shot("end")
   }

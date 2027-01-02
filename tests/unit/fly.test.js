@@ -83,8 +83,8 @@ const o = [...OBST, ...SOLID].find(o => p.y < o.h - 0.15 && gap(o, p.x, p.z) < 0
         deep = o ? deep + 1 : 0;   // 从边上滑下来时，会擦到一下，马上就被推出来
         assert.ok(deep < 15, `种子 ${s} 在 ${o && (o.type || '楼')} (${o && o.x}, ${o && o.z}) 里面 ${p.x},${p.y},${p.z}`);
       });
-      const a = [p.x, p.y, p.z].map(v => v.toFixed(1));
-      assert.ok(until(G, () => p.ground, 15, NO) < 15, `种子 ${s} 从 ${a} 松手后卡住了，在 ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`);
+      const a = [p.x, p.y, p.z].map(v => v.toFixed(1));   // 正好落在蹦床上会一直弹，也算落下来了
+      assert.ok(until(G, () => p.ground || p.boost > 0, 15, NO) < 15, `种子 ${s} 从 ${a} 松手后卡住了，在 ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`);
     }
   });
 });

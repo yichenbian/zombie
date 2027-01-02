@@ -3,7 +3,7 @@
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const { ROOT, MAP_IDS, openSpot } = require('../lib/sim.js'), { serve } = require('../lib/server.js'), { partner } = require('./partner.js');
 const NAME = 'zombie-tag-test-', DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPad-A16', OUT = path.join(__dirname, '../out/ipad');
-const only = (process.argv[2] || '').replace('--only=', ''), ways = ['landscape', 'portrait', 'duo'].filter(w => !only || w === only), LIMIT = 10 * 60e3;
+const only = (process.argv[2] || '').replace('--only=', ''), ways = ['landscape', 'portrait', 'duo'].filter(w => !only || w === only), LIMIT = 15 * 60e3;
 const t0 = Date.now(), say = s => console.log(`${String(Math.round((Date.now() - t0) / 1000)).padStart(4)}秒  ${s}`);
 
 const sh = (cmd, ...a) => { const r = spawnSync(cmd, a, { encoding: 'utf8' }); return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || '') }; };
